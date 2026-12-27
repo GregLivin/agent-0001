@@ -1,0 +1,23 @@
+{
+  "agent_id": "AGENT-0001",
+  "room_name": "Agent-0001 Research Room",
+  "avatar": {
+    "type": "robotic_humanoid",
+    "model_path": null,
+    "animations": ["idle", "working", "reading", "communicating", "offline"]
+  },
+  "navigation": {
+    "modes": ["first_person", "third_person"],
+    "default_mode": "third_person",
+    "allow_switching": true
+  },
+  "areas": [
+    "main_workstation",
+    "research_wall",
+    "knowledge_library",
+    "memory_terminal",
+    "communications_terminal",
+    "task_terminal"
+  ],
+  "runtime_state_source": "Agent-0001 API and WebSocket activity stream"
+}
