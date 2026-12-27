@@ -1,7 +1,6 @@
-import asyncio
-import json
 from typing import Any
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
 from agent.config import settings
@@ -15,11 +14,20 @@ app = FastAPI(
     version="0.1.0",
 )
 
+# Development origins only. Add a trusted production origin when remote access is configured.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "PATCH"],
+    allow_headers=["Content-Type"],
+)
+
 
 class TaskCreate(BaseModel):
     title: str = Field(min_length=1, max_length=200)
     description: str = Field(default="", max_length=5000)
-    priority: str = Field(default="normal")
+    priority: str = "normal"
 
 
 class TaskStatusUpdate(BaseModel):
@@ -103,6 +111,10 @@ async def activity_socket(websocket: WebSocket) -> None:
 
 @app.post("/api/activity/demo", status_code=201)
 async def create_demo_activity() -> dict[str, Any]:
-    event = record_activity("agent_status", "Agent-0001 runtime is connected. Demo event only.", {"source": "demo"})
+    event = record_activity(
+        "agent_status",
+        "Agent-0001 API is connected. This is a demo event, not an AI action.",
+        {"source": "demo"},
+    )
     await hub.publish(event)
     return event
