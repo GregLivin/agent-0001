@@ -1,0 +1,11 @@
+{
+  "agent_id": "AGENT-0001",
+  "display_name": "Agent-0001",
+  "role": "Independent AI Agent",
+  "organization": "MY CREW",
+  "host": "Raspberry Pi 5",
+  "avatar": "robotic_humanoid",
+  "environment": "CREW WORLD",
+  "navigation_modes": ["first_person", "third_person"],
+  "status": "initializing"
+}
