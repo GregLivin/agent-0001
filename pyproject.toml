@@ -1,0 +1,9 @@
+[project]
+name = "agent-0001"
+version = "0.1.0"
+description = "A local-first independent AI agent runtime for Raspberry Pi 5"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
