@@ -10,7 +10,7 @@ Agent-0001 is a dedicated, Raspberry Pi 5-hosted AI agent project. Its goal is t
 - **Local-first:** memory, tasks, and activity records are stored locally on the Raspberry Pi.
 - **Cloud-assisted reasoning is optional:** the Pi can orchestrate tools and storage without needing to run a large language model locally.
 
-## Planned architecture
+## Architecture
 
 | Area | Technology | Responsibility |
 |---|---|---|
@@ -19,7 +19,7 @@ Agent-0001 is a dedicated, Raspberry Pi 5-hosted AI agent project. Its goal is t
 | Local data | SQLite | Tasks, activity, memory metadata |
 | Dashboard | Next.js / React | Operator control center |
 | 3D simulation | Three.js / React Three Fiber / Drei | CREW WORLD and Agent-0001's room |
-| Live updates | WebSockets | Real task and activity events |
+| Live updates | WebSockets | Runtime-to-dashboard events |
 | Host | Raspberry Pi 5 | Always-on runtime and local persistence |
 
 ## Repository layout
@@ -27,43 +27,46 @@ Agent-0001 is a dedicated, Raspberry Pi 5-hosted AI agent project. Its goal is t
 ```text
 agent-0001/
 ├── agent/
-│   ├── core/             # Runtime and lifecycle
-│   ├── learning/         # Research and learning workflows
-│   ├── memory/           # Persistent memory
-│   ├── tasks/            # Task queue and scheduling
-│   ├── security/         # Permissions and approvals
-│   ├── monitoring/       # Health and activity events
-│   └── api/              # FastAPI application
-├── dashboard/
-│   └── frontend/         # Next.js operator dashboard
+│   ├── api/              # FastAPI application
+│   ├── identity/         # Agent profile, mission, operating rules
+│   ├── learning/         # Learning pipeline design
+│   ├── memory/           # Persistent memory design
+│   ├── activity.py       # Activity event records
+│   ├── database.py       # SQLite schema and connections
+│   ├── tasks.py          # Task storage and status management
+│   └── main.py           # Runtime/API entry point
+├── dashboard/frontend/   # Next.js operator dashboard
 ├── simulation/
-│   ├── world/            # CREW WORLD
-│   ├── rooms/agent-0001/ # Agent-0001's personal room
-│   ├── avatar/           # Robotic humanoid and animations
-│   ├── navigation/       # First- and third-person controls
-│   └── synchronization/  # Runtime-to-simulation state
-├── knowledge_base/       # Agent-created learning artifacts
+│   ├── rooms/agent-0001/ # Agent-0001's personal room configuration
+│   └── README.md         # CREW WORLD implementation plan
+├── knowledge_base/      # Agent-created learning artifacts
+├── deployment/raspberry_pi/
 ├── data/                 # Local SQLite database (not committed)
 ├── storage/              # Uploads and generated reports (not committed)
-├── deployment/raspberry_pi/
 └── tests/
 ```
 
-## Current implementation status
+## Current status
 
-This repository starts with the project foundation. The first milestone is a working local API with persistent task/activity records. The dashboard and simulation will then connect to that real runtime.
+The initial foundation is committed. The Python API stores tasks and activity in SQLite, exposes health/task/activity endpoints, and provides a WebSocket event endpoint. The Next.js dashboard reads the API, displays status/tasks/activity, and can submit tasks.
+
+**Important:** this is the project scaffold, not yet a fully autonomous AI agent. Task creation currently records an assignment; the learning/reasoning worker, actual web research, long-term memory retrieval, and 3D simulation are future milestones. The room preview in the dashboard is a placeholder, not a completed 3D environment.
 
 - [x] Project identity and architecture
-- [ ] Persistent agent runtime and task API
+- [x] Initial Python API and SQLite task/activity foundation
+- [x] Initial Next.js dashboard and task assignment form
+- [x] Agent identity and CREW WORLD room configuration
+- [ ] Agent reasoning and task execution worker
 - [ ] Learning and research pipeline
-- [ ] Live dashboard
-- [ ] Robotic humanoid avatar and 3D room
+- [ ] Persistent memory retrieval and knowledge review
+- [ ] Interactive 3D room and robotic humanoid
 - [ ] First-/third-person navigation
-- [ ] Raspberry Pi 5 service deployment
+- [ ] Authenticated remote dashboard access
+- [ ] Raspberry Pi 5 service deployment and backups
 
-## Development
+## Backend development
 
-The backend targets Python 3.11 or newer.
+Requires Python 3.11 or newer.
 
 ```bash
 python -m venv .venv
@@ -77,8 +80,25 @@ cp .env.example .env
 uvicorn agent.api.main:app --reload
 ```
 
-The API will be available at `http://127.0.0.1:8000`; interactive API documentation is at `/docs`.
+The API is available at `http://127.0.0.1:8000`; interactive API documentation is at `http://127.0.0.1:8000/docs`.
+
+## Dashboard development
+
+In a second terminal:
+
+```bash
+cd dashboard/frontend
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Open `http://localhost:3000`. The dashboard expects the backend at `http://127.0.0.1:8000` by default.
+
+## Raspberry Pi 5 deployment
+
+See [deployment/raspberry_pi/README.md](deployment/raspberry_pi/README.md). Keep the API bound to localhost until authenticated remote access is implemented. Do not expose the development API directly to the public internet.
 
 ## Safety
 
-Do not commit API keys, passwords, private documents, database files, or personal data. Use `.env` for local secrets. The initial runtime records tasks and activity but does not autonomously execute shell commands, spend money, send external messages, or delete user files.
+Do not commit API keys, passwords, private documents, database files, or personal data. Use `.env` for local secrets. The current scaffold records tasks and activity but does not autonomously execute shell commands, spend money, send external messages, or delete user files.
