@@ -145,6 +145,36 @@ The January 27 MVP is considered demonstrable only when the following have been 
 
 ---
 
+## Week 1 implementation progress — foundation branch
+
+The Week 1 implementation pass is committed on the `sprint/week-1-foundation` branch for review. The existing project was inspected before changes; existing dashboard, PWA, launcher, task, and activity foundations were preserved. GitHub Actions runs the backend test suite on Python 3.11, 3.12, and 3.13. The latest matrix run must finish successfully before merge; local Windows startup and live provider connectivity still require verification.
+
+### Implemented in the sprint branch
+
+- Canonical Agent-0001 identity loader backed by `agent/identity/profile.json`, mission, and operating rules.
+- Expanded profile and operating boundaries. External messaging, purchases/payments, live trading, and destructive file operations are disabled in this MVP.
+- Backend-only OpenAI-compatible chat-completions adapter. Provider URL, model, key, timeout, and temperature are configured through local environment variables.
+- Persistent SQLite conversations and messages, plus explicit founder-managed persistent memory records with list/deactivate support.
+- Agent runtime prompt assembly using identity, operating rules, recent conversation history, and a bounded set of saved memories.
+- Task lifecycle fields for result, start time, and completion time; explicit task execution endpoint using the configured model.
+- Additive SQLite schema migrations designed to preserve existing task/activity records.
+- API routes for profile, conversations, chat, memories, and task execution.
+- Windows bootstrap script, development setup guide, architecture document, and GitHub Actions backend test workflow.
+- Expanded backend tests for identity, memory, conversation behavior, task lifecycle, mocked task execution, and legacy database migration.
+
+### Current limitations and verification status
+
+- The provider adapter is implemented for OpenAI-compatible APIs; no API key or model has been provisioned in the repository. Configure credentials only in a private local `.env` file. A mocked provider test validates chat/task orchestration without making a billable external model call.
+- Without `LLM_API_KEY` and `LLM_MODEL`, chat and model-backed task execution intentionally return a configuration error instead of fabricating AI responses.
+- Task execution currently sends a task prompt to the model and stores the returned text. It does not yet have a general-purpose tool registry, web browser, shell executor, external messaging, or autonomous background worker.
+- Persistent memory is explicitly saved and retrieved from SQLite. Automatic memory extraction, embeddings, semantic retrieval, and memory governance are future work.
+- The development API remains unauthenticated and loopback-only. Do not expose it to the public internet or use it for real financial actions.
+- Code changes on the sprint branch still require dependency installation and execution on the Windows development machine. GitHub source updates alone do not prove local startup, provider connectivity, or runtime behavior.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DEVELOPMENT_SETUP.md](docs/DEVELOPMENT_SETUP.md) for the implementation boundary and Windows setup steps.
+
+---
+
 ## Product vision
 
 Agent-0001 is one persistent agent with connected digital and simulated-world representations:
@@ -405,11 +435,11 @@ As the implementation grows, keep device services, external integrations, bankin
 
 ## Current implementation status
 
-The initial foundation is committed. The Python API stores tasks and activity in SQLite, exposes health/task/activity endpoints, and provides a WebSocket event endpoint. The Next.js dashboard reads the API, displays status/tasks/activity, and can submit tasks.
+The initial foundation and the Week 1 backend foundation are committed. The Python API stores tasks, activity, conversations, messages, and explicit memories in SQLite; exposes health, identity, task, conversation, chat, memory, and activity endpoints; and provides a WebSocket event endpoint. Model-backed chat and task execution use a backend-only OpenAI-compatible adapter when local provider settings are configured. The Next.js dashboard remains the existing task/status/activity client; dashboard chat and memory screens are part of the next UI phase.
 
 The repository now also includes the first PWA installation foundation (manifest, SVG app icon, service worker registration, and app-shell cache) plus Windows development-launcher and desktop-shortcut scripts. These files have been added to source control but still need local setup, browser/device testing, and secure HTTPS deployment before the iPhone install flow is usable.
 
-**This is still a project scaffold, not yet a fully autonomous AI employee or completed game world.** Task creation currently records an assignment. The reasoning/execution worker, learning and memory retrieval, interactive 3D environment, residence, device interfaces, communications integrations, and financial ledger remain to be implemented unless separately verified in code.
+**This is still an early MVP foundation, not yet a fully autonomous AI employee or completed game world.** Chat and task execution call a configured language model and persist text results; they do not yet have a general tool registry, external browser, shell executor, durable background worker, or autonomous learning pipeline. Memory is explicitly saved and included in bounded prompt context; semantic search and automatic memory extraction are not implemented. The interactive 3D environment, residence, device interfaces, communications integrations, and financial ledger remain future work.
 
 ### Roadmap
 
@@ -423,7 +453,15 @@ The repository now also includes the first PWA installation foundation (manifest
 - [ ] Test responsive dashboard layout on iPhone and Windows
 - [ ] Deploy frontend to a secure HTTPS address and configure authenticated remote API access
 - [ ] Add native/push notification support where required
-- [ ] Agent reasoning and task execution worker
+- [x] Agent-0001 identity profile loader and operating prompt
+- [x] Backend-only OpenAI-compatible model adapter and conversation orchestration
+- [x] Persistent SQLite conversations and messages
+- [x] Explicit persistent memory create/list/deactivate and bounded prompt retrieval
+- [x] Task lifecycle result/start/completion fields and model-backed task execution endpoint
+- [x] Additive SQLite migrations preserving existing task/activity records
+- [x] Backend API tests and GitHub Actions matrix for Python 3.11, 3.12, and 3.13
+- [x] Windows bootstrap script and development/architecture documentation
+- [ ] Durable background task worker and restart-safe queue
 - [ ] Learning/research pipeline and persistent memory retrieval
 - [ ] Define and test the independent Agent-0001 runtime lifecycle and background execution
 - [ ] Unreal Engine 5 feasibility check against the development PC's CPU, GPU, RAM, and storage

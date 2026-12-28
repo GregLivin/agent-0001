@@ -12,6 +12,14 @@ class Settings(BaseSettings):
     agent_bind_host: str = "127.0.0.1"
     agent_port: int = 8000
 
+    # OpenAI-compatible provider settings. Credentials remain backend-only.
+    llm_provider: str = "openai_compatible"
+    llm_base_url: str = "https://api.openai.com/v1"
+    llm_model: str = ""
+    llm_api_key: str = ""
+    llm_timeout_seconds: float = 60.0
+    llm_temperature: float = 0.3
+
     @property
     def database_path(self) -> Path:
         return self.agent_data_dir / "agent-0001.sqlite3"
