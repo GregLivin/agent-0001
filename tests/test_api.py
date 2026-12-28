@@ -82,3 +82,39 @@ def test_additive_migration_preserves_existing_task_data(tmp_path, monkeypatch):
         row = connection.execute("SELECT title, result, started_at, completed_at FROM tasks WHERE id = 1").fetchone()
     assert row[0] == "Existing task must survive"
     assert row[1] == ""
+
+
+def test_chat_saves_exchange_and_uses_persistent_memory(client, monkeypatch):
+    memory = client.post("/api/memories", json={"content": "Founder calls the project MY CREW.", "category": "project"})
+    assert memory.status_code == 201
+    monkeypatch.setattr(settings, "llm_api_key", "test-key")
+    monkeypatch.setattr(settings, "llm_model", "test-model")
+    captured = {}
+
+    async def fake_completion(messages):
+        captured["messages"] = messages
+        return "Hello, founder. I am Agent-0001."
+
+    monkeypatch.setattr("agent.runtime.generate_completion", fake_completion)
+    response = client.post("/api/chat", json={"message": "Introduce yourself."})
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["assistant_message"]["content"] == "Hello, founder. I am Agent-0001."
+    assert "MY CREW" in captured["messages"][0]["content"]
+    assert len(client.get(f"/api/conversations/{payload['conversation']['id']}/messages").json()) == 2
+
+
+def test_task_run_executes_and_persists_result(client, monkeypatch):
+    monkeypatch.setattr(settings, "llm_api_key", "test-key")
+    monkeypatch.setattr(settings, "llm_model", "test-model")
+
+    async def fake_completion(messages):
+        return "Task analysis complete. No external actions were performed."
+
+    monkeypatch.setattr("agent.runtime.generate_completion", fake_completion)
+    created = client.post("/api/tasks", json={"title": "Analyze the architecture"})
+    task_id = created.json()["id"]
+    response = client.post(f"/api/tasks/{task_id}/run")
+    assert response.status_code == 200
+    assert response.json()["status"] == "completed"
+    assert "No external actions" in response.json()["result"]
