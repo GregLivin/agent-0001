@@ -2,7 +2,7 @@
 
 Agent-0001 is the first dedicated AI employee in MY CREW. The project is designed to run locally-first on a Raspberry Pi 5, with a persistent Python agent runtime, operator dashboard, personal digital workspace, and an interactive 3D life inside CREW WORLD.
 
-The long-term vision is for Agent-0001 to be more than a chat interface: he will have a controllable 3D character, a private beachfront penthouse, personal devices and communications, a simulated bank account, and the ability to perform approved real-world tasks for people.
+The long-term vision is for Agent-0001 to be an autonomous real-world AI employee with his own persistent identity, intelligence, memory, tools, communications, and authorized financial/business capabilities. CREW WORLD is a separate, optional 3D game and exploration client where the founder can visit and interact with a visual representation of Agent-0001 and his environment. The agent's real-world operations must never depend on the game being open.
 
 > **Project status:** This repository is an evolving implementation. Features described as planned or future are product requirements, not claims that they are already working. The PWA and Windows launcher files are an initial installation/development foundation; they do not mean the app is already deployed publicly or that the agent is autonomous.
 
@@ -15,8 +15,9 @@ Agent-0001 is one persistent agent with connected digital and simulated-world re
 - **CREW WORLD residence:** a persistent luxury beachfront penthouse that can be explored and interacted with.
 - **Personal workstation and devices:** a computer, smartphone, desk phone, fax capability, and interactive applications.
 - **Communications identity:** dedicated email, phone, fax, calendar, contacts, and message history, subject to provider setup and availability.
-- **Personal finances:** an in-world bank account and transaction ledger using simulated currency.
-- **Real-world services:** the ability to receive requests, research options, prepare actions, and carry out approved purchases or bookings through authorized services.
+- **Financial and business operations:** securely connect to approved real-world financial and brokerage services so Agent-0001 can research, trade, manage authorized activities, and report results within founder-defined permissions and risk limits.
+- **Optional game economy:** a separate simulated in-world account may be used for CREW WORLD gameplay, but it is not a real bank account and must never be confused with actual money.
+- **Real-world services:** receive requests, research options, communicate, and carry out authorized purchases, bookings, trading, and other approved activities through secure integrations.
 
 ## Product principles
 
@@ -25,10 +26,78 @@ Agent-0001 is one persistent agent with connected digital and simulated-world re
 - **Real activity, not pretend activity:** dashboard and simulation states must be driven by runtime state and recorded events. Do not display fabricated work as real execution.
 - **Human control:** sensitive actions require explicit approval or a clearly defined founder-authorized limit. Every consequential action must be auditable.
 - **Local-first:** memory, tasks, and activity records are stored locally on the Raspberry Pi where practical; cloud services are optional and explicit.
-- **Independent operation:** Agent-0001 can continue permitted background work and scheduled routines when the 3D world is closed. Closing the dashboard must not erase his state.
+- **Independent operation:** Agent-0001's AI runtime and authorized real-world work continue when CREW WORLD, the dashboard, or the founder's phone is closed or offline. The game is never the agent's brain or execution environment.
 - **Least privilege:** external accounts, payment methods, devices, and tools receive only the permissions needed for their tasks. Secrets are never stored in source control.
 - **Honest simulation:** simulated money, devices, purchases, and world interactions must be clearly distinguished from real services and transactions.
 - **One shared agent:** the iPhone app, Windows dashboard, and future CREW WORLD clients connect to the same authenticated Agent-0001 runtime and persistent records; they must not create separate agent identities or memories.
+
+
+## Foundational architecture decision: Agent-0001 is not the game
+
+This is a core product requirement and takes precedence over any wording that could imply the game is the agent:
+
+- **Agent-0001 is the primary system.** His identity, AI reasoning, memory, learning, task execution, communications, integrations, financial permissions, and persistent records live in an independent backend/runtime.
+- **CREW WORLD is a separate optional game/exploration experience.** It visualizes Agent-0001 and his world. It is a client connected to the agent through authenticated APIs and events; it is not his brain.
+- **The agent must operate without the game.** Closing CREW WORLD, closing the dashboard, shutting down the founder's iPhone, or leaving the game must not stop Agent-0001's permitted background work. The runtime must be hosted independently and remain available according to its deployment and uptime configuration.
+- **One persistent identity and source of truth.** The game, Windows dashboard, and iPhone companion experience read and update authorized shared state through the backend. They must not create separate copies of Agent-0001's identity, memory, finances, or task history.
+- **World simulation is distinct from real execution.** A character animation or in-game action must never be presented as proof that a real-world task, trade, purchase, or communication occurred. Real actions require backend execution and recorded confirmations.
+
+### Real-world currency, trading, and financial authority
+
+Agent-0001 is intended to be able to use real financial services and real currency on the founder's behalf when explicitly authorized. This is not the same as the optional simulated CREW WORLD game economy.
+
+Intended capabilities, subject to provider support, legal requirements, testing, and granted permissions:
+
+- Connect to founder-approved brokerage and financial accounts using secure, provider-supported authorization.
+- Research markets, securities, business opportunities, and relevant information.
+- Develop and evaluate trading strategies, including paper trading before any live trading is enabled.
+- Execute trades only when the founder has explicitly enabled live trading and defined the permitted account, instruments, strategy scope, capital allocation, order limits, and risk boundaries.
+- Track positions, orders, balances, realized/unrealized performance, fees, and transaction history where the provider exposes those records.
+- Provide reports, explanations, alerts, and a complete audit trail of recommendations, approvals, submitted orders, provider responses, and outcomes.
+- Support other authorized real-world financial and business activities through separately approved integrations.
+
+**Mandatory financial safeguards:**
+
+1. Begin with paper trading and test the complete workflow before enabling live orders.
+2. Require explicit founder authorization before connecting an account or enabling live trading.
+3. Enforce least-privilege account access, allowed instruments, capital allocation, maximum order size, daily/periodic loss limits, and other founder-defined risk controls.
+4. Provide a founder-accessible emergency stop and a way to revoke credentials and trading authority.
+5. Require additional approval for actions outside the delegated scope or above configured thresholds.
+6. Keep credentials in a secure secrets manager or provider authorization flow. Never put passwords, API secrets, access tokens, or raw payment-card data in source control, browser/game code, prompts, logs, or ordinary agent memory.
+7. Record every consequential financial action and provider response in a tamper-resistant or access-controlled audit history.
+8. Clearly distinguish research and recommendations from submitted orders, filled trades, settled transactions, and verified balances.
+9. Never promise profits or imply that autonomous trading is risk-free. The founder retains ultimate authority and can suspend the agent's financial permissions.
+
+The agent's ability to trade is a product requirement, not a feature currently implemented by this repository. Brokerage availability, provider terms, jurisdictional rules, and any applicable legal or regulatory obligations must be evaluated before deployment.
+
+## CREW WORLD: optional realistic game and exploration client
+
+CREW WORLD exists so the founder can play, walk around, explore, and interact with Agent-0001's digital environment. It is not required for the agent to think or work.
+
+### Proposed game technology
+
+**Unreal Engine 5 is the preferred candidate for the high-fidelity game client**, subject to a hardware and workflow check. It is intended for realistic environments, materials, lighting, character presentation, animation, and future interactive vehicles. The current Next.js/Three.js project remains the existing dashboard and web-based prototype foundation; adopting Unreal Engine does not mean the current game is already built or that the web client must be discarded.
+
+The game should communicate with the independent Agent-0001 backend through authenticated, narrowly scoped APIs and real-time events. Do not embed model-provider keys, brokerage credentials, payment credentials, or unrestricted agent tools in the Unreal client.
+
+### First exploration milestone
+
+The first playable milestone is deliberately limited to walking and looking around:
+
+- Load into the penthouse/world and freely explore on foot.
+- Walk through the residence, library/office, kitchen, dining room, bedrooms, garage, and driveway.
+- Walk around and visually inspect the truck, sports car, and boat.
+- Explore the beachfront surroundings and view the property from different camera angles.
+- Approach Agent-0001 and interact with him through the connected agent runtime.
+- Save the founder's exploration location and persistent world state.
+- Show Agent-0001's current status based on real backend state, without fabricating activity.
+
+Driving, boating, vehicle physics, advanced NPC behavior, and other gameplay systems are later milestones. Do not block the first walkable prototype on those features.
+
+### Agent autonomy versus character activity
+
+Agent-0001 may have a 3D body and simulated daily-life behaviors in CREW WORLD, but the body is only a representation. The real AI runtime remains independent. When the game is running, it may display his current activity and allow the founder to observe or interact with him. When the game is closed, his authorized real-world work continues. Any simulated personal routine or movement must be clearly distinguished from verified real-world activity.
+
 
 ## Supported founder devices
 
@@ -69,15 +138,17 @@ This is a developer launcher, not a packaged native Windows installer. Keep both
 
 ## Agent-0001's CREW WORLD residence
 
-**Residence decision:** Agent-0001 lives in a luxury beachfront penthouse in CREW WORLD.
+**Residence decision:** Agent-0001's CREW WORLD residence is a luxury five-bedroom beachfront penthouse.
 
-- **Style:** luxury beachfront penthouse with ocean views, floor-to-ceiling windows, a private balcony/terrace, living room, bedroom, kitchen, bathroom, and personal office.
+- **Rooms and spaces:** five bedrooms (including a master bedroom and Bedroom 2), a library/private office, kitchen, dining room, and the remaining bedrooms to be designed as the environment is built.
+- **Property features:** oceanfront setting, ocean views, floor-to-ceiling windows, a three-car garage, and a big private driveway. A private waterfront boat access/dock can be designed as the property layout is finalized.
+- **Personal vehicles:** a truck, a sports car, and a personal boat. These are initially visual/explorable assets; driving, boating, and vehicle simulation can be implemented in a later phase.
 - **Access:** the founder (Greg) and agents explicitly authorized by the founder may enter. Access should be enforced by the application, not just represented visually.
 - **Daily life:** Agent-0001 independently manages his permitted daily routine outside work, while remaining available for assigned work and urgent messages according to configurable rules.
 - **Persistence:** room state, object placement, device state, and scheduled activities persist when the user leaves or closes CREW WORLD.
 - **Interaction:** the founder can walk through the residence, approach objects, click or activate them, inspect their interfaces, and interact with Agent-0001.
 
-The penthouse is a real-time interactive environment, not a static background image. Objects should expose meaningful interfaces or actions where applicable.
+The penthouse is intended to become a realistic, real-time interactive environment, not a static background image. The first vehicle milestone is visual presence and free exploration: the founder can walk around the property, garage, driveway, and waterfront and approach/inspect the truck, sports car, and boat. Vehicle operation is explicitly deferred to a later milestone. Objects should expose meaningful interfaces or actions where applicable.
 
 ## Playable character and world interaction
 
@@ -130,7 +201,7 @@ The same request-handling pattern can later support other approved errands and b
 
 ## Personal bank account and economy
 
-Agent-0001 should have an individual **simulated MY CREW bank account** with:
+CREW WORLD may eventually include an optional individual **simulated MY CREW game account** with:
 
 - A persistent balance denominated in clearly labeled virtual currency.
 - Deposits, withdrawals, transfers, and a complete transaction history.
@@ -138,7 +209,7 @@ Agent-0001 should have an individual **simulated MY CREW bank account** with:
 - Optional budgets, savings goals, and spending limits.
 - A visible banking interface accessible from his computer and smartphone.
 
-The simulated account must use a durable, auditable ledger. It is not a real bank account and must never be represented as holding real funds. Real-money banking or payments are a separate integration requiring appropriate regulated providers, secure authorization, and explicit founder controls. The MY CREW CFO/Banker role may administer the simulated economy within founder-defined permissions.
+The simulated game account, if implemented, must use a durable, auditable ledger. It is not a real bank account and must never be represented as holding real funds. It is separate from Agent-0001's real-world financial capabilities. Real-money banking, brokerage, trading, and payments require approved regulated providers, secure account authorization, explicit founder-defined scope, risk controls, and auditable records. Never represent simulated currency as real money or mix simulated balances with real account balances.
 
 ## Architecture
 
@@ -149,7 +220,9 @@ The simulated account must use a durable, auditable ledger. It is not a real ban
 | Local data | SQLite (initial) | Tasks, activity, memory metadata, world state, and simulated ledger |
 | Dashboard / PWA | Next.js / React | Responsive iPhone and Windows founder control center |
 | PWA installation | Web manifest + service worker | Home Screen installation foundation and app-shell caching |
-| 3D simulation | Three.js / React Three Fiber / Drei | CREW WORLD, character, penthouse, and interactive objects |
+| 3D simulation (current scaffold) | Three.js / React Three Fiber / Drei | Existing web-based 3D foundation; may remain useful for lightweight previews and prototypes |
+| High-fidelity game client (proposed) | Unreal Engine 5 | Realistic CREW WORLD environment, character, penthouse, beach, vehicles, lighting, and exploration |
+| Agent/game bridge | Authenticated backend API + event/state interfaces | Connects the game to Agent-0001's runtime without putting agent secrets or unrestricted tools in the game client |
 | Live updates | WebSockets | Runtime-to-dashboard and world-state events |
 | Host | Raspberry Pi 5 | Always-on local runtime and persistence |
 | External integrations | Provider APIs / approved workflows | Email, telephony, fax, and real-world services |
@@ -213,14 +286,20 @@ The repository now also includes the first PWA installation foundation (manifest
 - [ ] Add native/push notification support where required
 - [ ] Agent reasoning and task execution worker
 - [ ] Learning/research pipeline and persistent memory retrieval
-- [ ] Interactive 3D character and explorable CREW WORLD
-- [ ] Direct character controls, camera modes, and animations
+- [ ] Define and test the independent Agent-0001 runtime lifecycle and background execution
+- [ ] Unreal Engine 5 feasibility check against the development PC's CPU, GPU, RAM, and storage
+- [ ] Create a separate Unreal Engine 5 CREW WORLD client and authenticated backend bridge
+- [ ] First walkable CREW WORLD prototype with camera and character controls
+- [ ] Five-bedroom beachfront penthouse with library/office, master bedroom, Bedroom 2, kitchen, dining room, three-car garage, and big driveway
+- [ ] Add truck, sports car, and boat as inspectable visual assets
 - [ ] Persistent beachfront penthouse with founder/authorized-agent access
 - [ ] Interactive computer, smartphone, desk phone, fax, printer, and other devices
 - [ ] Dedicated email, phone, and fax identities through configured providers
 - [ ] Inbound email request handling and customer communication
-- [ ] Simulated personal bank account and auditable transaction ledger
-- [ ] Approval and spending-limit system for real-world purchases
+- [ ] Optional simulated CREW WORLD account and auditable virtual-currency ledger (separate from real finances)
+- [ ] Secure financial/brokerage provider integration with paper-trading mode
+- [ ] Founder-authorized live trading controls, capital allocation, risk limits, emergency stop, and audit trail
+- [ ] Approval and spending-limit system for real-world purchases and other sensitive activities
 - [ ] Authorized restaurant search, ordering, payment, and delivery tracking
 - [ ] Raspberry Pi 5 service deployment, monitoring, and backups
 
