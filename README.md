@@ -145,6 +145,36 @@ The January 27 MVP is considered demonstrable only when the following have been 
 
 ---
 
+## Week 1 implementation progress — foundation branch
+
+The first implementation pass for the Week 1 foundation is being developed on the `sprint/week-1-foundation` branch. The existing project was inspected before changes; existing dashboard, PWA, launcher, task, and activity foundations were preserved.
+
+### Added in this implementation pass
+
+- Canonical Agent-0001 identity loader backed by `agent/identity/profile.json`, mission, and operating rules.
+- Expanded profile and operating boundaries. External messaging, purchases/payments, live trading, and destructive file operations are disabled in this MVP.
+- Backend-only OpenAI-compatible chat-completions adapter. Provider URL, model, key, timeout, and temperature are configured through local environment variables.
+- Persistent SQLite conversations and messages, plus explicit founder-managed persistent memory records with list/deactivate support.
+- Agent runtime prompt assembly using identity, operating rules, recent conversation history, and a bounded set of saved memories.
+- Task lifecycle fields for result, start time, and completion time; explicit task execution endpoint using the configured model.
+- Additive SQLite schema migrations designed to preserve existing task/activity records.
+- API routes for profile, conversations, chat, memories, and task execution.
+- Windows bootstrap script, development setup guide, architecture document, and GitHub Actions backend test workflow.
+- Expanded backend tests for identity, memory, conversation behavior, task lifecycle, task execution, and legacy database migration.
+
+### Current limitations and verification status
+
+- The provider adapter is implemented for OpenAI-compatible APIs; no API key or model has been provisioned in the repository. Configure credentials only in a private local `.env` file.
+- Without `LLM_API_KEY` and `LLM_MODEL`, chat and model-backed task execution intentionally return a configuration error instead of fabricating AI responses.
+- Task execution currently sends a task prompt to the model and stores the returned text. It does not yet have a general-purpose tool registry, web browser, shell executor, external messaging, or autonomous background worker.
+- Persistent memory is explicitly saved and retrieved from SQLite. Automatic memory extraction, embeddings, semantic retrieval, and memory governance are future work.
+- The development API remains unauthenticated and loopback-only. Do not expose it to the public internet or use it for real financial actions.
+- Code changes on the sprint branch still require dependency installation and execution on the Windows development machine. GitHub source updates alone do not prove local startup, provider connectivity, or runtime behavior.
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DEVELOPMENT_SETUP.md](docs/DEVELOPMENT_SETUP.md) for the implementation boundary and Windows setup steps.
+
+---
+
 ## Product vision
 
 Agent-0001 is one persistent agent with connected digital and simulated-world representations:
