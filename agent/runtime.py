@@ -8,9 +8,7 @@ from agent.model_provider import generate_completion
 
 def create_conversation(title: str = "New conversation") -> dict[str, Any]:
     with get_connection() as connection:
-        cursor = connection.execute(
-            "INSERT INTO conversations (title) VALUES (?)", (title.strip() or "New conversation",)
-        )
+        cursor = connection.execute("INSERT INTO conversations (title) VALUES (?)", (title.strip() or "New conversation",))
         row = connection.execute("SELECT * FROM conversations WHERE id = ?", (cursor.lastrowid,)).fetchone()
         return dict(row)
 
@@ -18,17 +16,13 @@ def create_conversation(title: str = "New conversation") -> dict[str, Any]:
 def list_conversations(limit: int = 50) -> list[dict[str, Any]]:
     safe_limit = max(1, min(limit, 200))
     with get_connection() as connection:
-        rows = connection.execute(
-            "SELECT * FROM conversations ORDER BY updated_at DESC, id DESC LIMIT ?", (safe_limit,)
-        ).fetchall()
+        rows = connection.execute("SELECT * FROM conversations ORDER BY updated_at DESC, id DESC LIMIT ?", (safe_limit,)).fetchall()
         return [dict(row) for row in rows]
 
 
 def get_conversation(conversation_id: int) -> dict[str, Any] | None:
     with get_connection() as connection:
-        row = connection.execute(
-            "SELECT * FROM conversations WHERE id = ?", (conversation_id,)
-        ).fetchone()
+        row = connection.execute("SELECT * FROM conversations WHERE id = ?", (conversation_id,)).fetchone()
         return dict(row) if row else None
 
 
@@ -45,15 +39,15 @@ def get_messages(conversation_id: int, limit: int = 100) -> list[dict[str, Any]]
 def save_message(conversation_id: int, role: str, content: str) -> dict[str, Any]:
     if role not in {"user", "assistant"}:
         raise ValueError("Message role must be user or assistant.")
+    clean_content = content.strip()
+    if not clean_content:
+        raise ValueError("Message content cannot be empty.")
     with get_connection() as connection:
         cursor = connection.execute(
             "INSERT INTO messages (conversation_id, role, content) VALUES (?, ?, ?)",
-            (conversation_id, role, content.strip()),
+            (conversation_id, role, clean_content),
         )
-        connection.execute(
-            "UPDATE conversations SET updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-            (conversation_id,),
-        )
+        connection.execute("UPDATE conversations SET updated_at = CURRENT_TIMESTAMP WHERE id = ?", (conversation_id,))
         row = connection.execute("SELECT * FROM messages WHERE id = ?", (cursor.lastrowid,)).fetchone()
         return dict(row)
 
@@ -78,7 +72,8 @@ async def respond_to_conversation(conversation_id: int, user_message: str) -> st
     history = get_messages(conversation_id, limit=20)
     messages = [{"role": "system", "content": build_system_prompt()}]
     messages.extend({"role": item["role"], "content": item["content"]} for item in history)
-    messages.append({"role": "user", "content": user_message})
+    if not history or history[-1]["role"] != "user" or history[-1]["content"] != user_message:
+        messages.append({"role": "user", "content": user_message})
     return await generate_completion(messages)
 
 
