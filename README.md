@@ -4,7 +4,7 @@ Agent-0001 is the first dedicated AI employee in MY CREW. The project is designe
 
 The long-term vision is for Agent-0001 to be more than a chat interface: he will have a controllable 3D character, a private beachfront penthouse, personal devices and communications, a simulated bank account, and the ability to perform approved real-world tasks for people.
 
-> **Project status:** This repository is an evolving implementation. Features described as planned or future are product requirements, not claims that they are already working.
+> **Project status:** This repository is an evolving implementation. Features described as planned or future are product requirements, not claims that they are already working. The PWA and Windows launcher files are an initial installation/development foundation; they do not mean the app is already deployed publicly or that the agent is autonomous.
 
 ## Product vision
 
@@ -28,6 +28,44 @@ Agent-0001 is one persistent agent with connected digital and simulated-world re
 - **Independent operation:** Agent-0001 can continue permitted background work and scheduled routines when the 3D world is closed. Closing the dashboard must not erase his state.
 - **Least privilege:** external accounts, payment methods, devices, and tools receive only the permissions needed for their tasks. Secrets are never stored in source control.
 - **Honest simulation:** simulated money, devices, purchases, and world interactions must be clearly distinguished from real services and transactions.
+- **One shared agent:** the iPhone app, Windows dashboard, and future CREW WORLD clients connect to the same authenticated Agent-0001 runtime and persistent records; they must not create separate agent identities or memories.
+
+## Supported founder devices
+
+The project is intended to provide two founder-facing clients over the same backend:
+
+1. **iPhone:** an installable Progressive Web App (PWA) with an Agent-0001 Home Screen icon. The first version is designed for private use through Safari's Add to Home Screen flow.
+2. **Windows 11:** a browser-based dashboard with a desktop shortcut and a local development launcher. The full source remains in this repository and can be edited in VS Code.
+
+The PWA is the first low-cost installation path; it is not an App Store app. iPhone Home Screen installation requires the dashboard to be served from a secure HTTPS address. A local development server on the laptop is useful for testing, but it is not automatically reachable from the iPhone when the laptop is away or asleep. Remote use requires a deployed frontend, authenticated backend access, and a secure network path. Do not expose the development API directly to the public internet.
+
+The PWA foundation currently includes a web app manifest, an Agent-0001 SVG icon, a service-worker registration component, and a small app-shell cache. This provides the starting point for installability and limited offline shell behavior. It does **not** yet provide native iOS capabilities, guaranteed background execution, push notifications, or offline access to live agent data. Those require separate implementation and device testing. For the most reliable iPhone Home Screen icon across iOS versions, add and verify a dedicated PNG Apple touch icon before calling the installation experience complete.
+
+### Install on iPhone (once hosted securely)
+
+1. Open the deployed Agent-0001 HTTPS address in Safari.
+2. Tap the Share button.
+3. Choose **Add to Home Screen**.
+4. Confirm the name and tap **Add**.
+5. Launch Agent-0001 from its new Home Screen icon.
+
+The PWA can be installed without App Store distribution or an Apple Developer membership. Hosting, a domain, AI model usage, and external services may have separate costs; free hosting tiers and local hosting have limitations.
+
+### Windows desktop shortcut
+
+The repository includes a Windows development launcher and a PowerShell shortcut creator:
+
+- `start_agent_windows.bat` starts the local FastAPI API and Next.js development server in separate terminal windows, then opens the dashboard in the browser.
+- `deployment/windows/create_desktop_shortcut.ps1` creates an `Agent-0001` shortcut on the current Windows user's Desktop.
+
+Before using the launcher, install the Python and Node dependencies as described below. From the repository root, run PowerShell:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\deployment\windows\create_desktop_shortcut.ps1
+```
+
+This is a developer launcher, not a packaged native Windows installer. Keep both service terminal windows open while using the local dashboard. Closing the browser does not itself stop the backend process.
 
 ## Agent-0001's CREW WORLD residence
 
@@ -109,7 +147,8 @@ The simulated account must use a durable, auditable ledger. It is not a real ban
 | Agent runtime | Python | Agent lifecycle, reasoning orchestration, tasks, learning, and tools |
 | API | FastAPI | Dashboard, devices, simulation, and runtime interface |
 | Local data | SQLite (initial) | Tasks, activity, memory metadata, world state, and simulated ledger |
-| Dashboard | Next.js / React | Founder/operator control center |
+| Dashboard / PWA | Next.js / React | Responsive iPhone and Windows founder control center |
+| PWA installation | Web manifest + service worker | Home Screen installation foundation and app-shell caching |
 | 3D simulation | Three.js / React Three Fiber / Drei | CREW WORLD, character, penthouse, and interactive objects |
 | Live updates | WebSockets | Runtime-to-dashboard and world-state events |
 | Host | Raspberry Pi 5 | Always-on local runtime and persistence |
@@ -131,12 +170,20 @@ agent-0001/
 │   ├── database.py           # SQLite schema and connections
 │   ├── tasks.py               # Task storage and status management
 │   └── main.py                # Runtime/API entry point
-├── dashboard/frontend/        # Next.js operator dashboard
+├── dashboard/frontend/
+│   ├── app/                  # Next.js pages and layouts
+│   └── public/
+│       ├── manifest.json     # PWA install metadata
+│       ├── sw.js             # Service worker / app-shell cache
+│       └── agent-0001-icon.svg
 ├── simulation/
 │   ├── rooms/agent-0001/      # Agent-0001's personal residence configuration
 │   └── README.md              # CREW WORLD implementation plan
 ├── knowledge_base/            # Agent-created learning artifacts
-├── deployment/raspberry_pi/
+├── deployment/
+│   ├── raspberry_pi/
+│   └── windows/               # Windows desktop shortcut setup
+├── start_agent_windows.bat    # Local Windows development launcher
 ├── data/                      # Local database (not committed)
 ├── storage/                   # Uploads and generated reports (not committed)
 └── tests/
@@ -148,6 +195,8 @@ As the implementation grows, keep device services, external integrations, bankin
 
 The initial foundation is committed. The Python API stores tasks and activity in SQLite, exposes health/task/activity endpoints, and provides a WebSocket event endpoint. The Next.js dashboard reads the API, displays status/tasks/activity, and can submit tasks.
 
+The repository now also includes the first PWA installation foundation (manifest, SVG app icon, service worker registration, and app-shell cache) plus Windows development-launcher and desktop-shortcut scripts. These files have been added to source control but still need local setup, browser/device testing, and secure HTTPS deployment before the iPhone install flow is usable.
+
 **This is still a project scaffold, not yet a fully autonomous AI employee or completed game world.** Task creation currently records an assignment. The reasoning/execution worker, learning and memory retrieval, interactive 3D environment, residence, device interfaces, communications integrations, and financial ledger remain to be implemented unless separately verified in code.
 
 ### Roadmap
@@ -156,6 +205,12 @@ The initial foundation is committed. The Python API stores tasks and activity in
 - [x] Initial Python API and SQLite task/activity foundation
 - [x] Initial Next.js dashboard and task assignment form
 - [x] Agent identity and initial CREW WORLD room configuration
+- [x] PWA manifest, SVG icon, and service-worker registration foundation
+- [x] Windows development launcher and desktop shortcut script
+- [ ] Add and verify a dedicated PNG Apple touch icon
+- [ ] Test responsive dashboard layout on iPhone and Windows
+- [ ] Deploy frontend to a secure HTTPS address and configure authenticated remote API access
+- [ ] Add native/push notification support where required
 - [ ] Agent reasoning and task execution worker
 - [ ] Learning/research pipeline and persistent memory retrieval
 - [ ] Interactive 3D character and explorable CREW WORLD
@@ -167,7 +222,6 @@ The initial foundation is committed. The Python API stores tasks and activity in
 - [ ] Simulated personal bank account and auditable transaction ledger
 - [ ] Approval and spending-limit system for real-world purchases
 - [ ] Authorized restaurant search, ordering, payment, and delivery tracking
-- [ ] Authenticated remote dashboard and device access
 - [ ] Raspberry Pi 5 service deployment, monitoring, and backups
 
 ## Backend development
