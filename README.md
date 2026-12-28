@@ -1,5 +1,12 @@
 # Agent-0001
 
+## Quick access
+
+- **[Open Agent-0001 Dashboard](http://localhost:3000)** — Start the local Windows launcher first; the dashboard opens at this address while the development server is running.
+- **[Open CREW WORLD project](#crew-world-optional-realistic-game-and-exploration-client)** — Jump to the CREW WORLD design and development section. The Unreal Engine game is not deployed or playable yet; this link will be replaced with its game launch/download link when the first playable build is ready.
+
+> **Note:** The dashboard link is a local development address, not a public website. It works on the computer running the app. A secure hosted dashboard URL can replace it after deployment.
+
 Agent-0001 is the first dedicated AI employee in MY CREW. The project is designed to run locally-first on a Raspberry Pi 5, with a persistent Python agent runtime, operator dashboard, personal digital workspace, and an interactive 3D life inside CREW WORLD.
 
 The long-term vision is for Agent-0001 to be an autonomous real-world AI employee with his own persistent identity, intelligence, memory, tools, communications, and authorized financial/business capabilities. CREW WORLD is a separate, optional 3D game and exploration client where the founder can visit and interact with a visual representation of Agent-0001 and his environment. The agent's real-world operations must never depend on the game being open.
