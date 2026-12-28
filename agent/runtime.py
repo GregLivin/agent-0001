@@ -56,7 +56,16 @@ def build_system_prompt() -> str:
     profile = load_profile()
     identity = load_identity_prompt()
     memories = list_memories(limit=20)
-    memory_text = "\n".join(f"- ({item['category']}) {item['content']}" for item in memories)
+    # Bound memory text so a large saved library cannot overwhelm every model request.
+    memory_lines: list[str] = []
+    remaining = 12000
+    for item in memories:
+        line = f"- ({item['category']}) {item['content'][:1000]}"
+        if len(line) > remaining:
+            break
+        memory_lines.append(line)
+        remaining -= len(line)
+    memory_text = "\n".join(memory_lines)
     return (
         f"You are {profile['display_name']} ({profile['agent_id']}), an AI agent in MY CREW.\n"
         "Be honest about what you have and have not done. Do not claim background work unless a real task is running. "
