@@ -13,6 +13,138 @@ The long-term vision is for Agent-0001 to be an autonomous real-world AI employe
 
 > **Project status:** This repository is an evolving implementation. Features described as planned or future are product requirements, not claims that they are already working. The PWA and Windows launcher files are an initial installation/development foundation; they do not mean the app is already deployed publicly or that the agent is autonomous.
 
+## 30-day MY CREW development sprint
+
+**Sprint status: LOCKED**  
+**Dates:** December 29, 2026 – January 27, 2027 (30 consecutive calendar days)  
+**Schedule:** Full-time development, every day including weekends.  
+**Planning target:** Approximately 8 focused development hours per day (about 240 hours total); actual hours and progress should be recorded daily.
+
+### Sprint mission
+
+Deliver a tested Agent-0001 MVP with persistent identity and memory, task planning and controlled execution, a founder dashboard, Messenger foundations, approvals and audit records, useful research/document capabilities, and an initial explorable CREW WORLD prototype. The real Agent-0001 runtime must remain independent of the dashboard and game.
+
+This is an aggressive MVP target, not a promise that the entire MY CREW vision will be finished in 30 days. The seven-agent executive organization, full campus and residence, advanced Unreal Engine experience, live financial trading, and fully autonomous business operations remain later expansion work. Live financial actions must remain disabled until provider authorization, security, risk controls, testing, and founder approval are in place.
+
+### Week 1 — Agent-0001 intelligence and foundation (December 29 – January 4)
+
+| Day | Date | Assignment | Acceptance deliverable |
+|---|---|---|---|
+| 1 | Dec 29, 2026 | Inspect the complete repository, current code, dependencies, Git history, Windows environment, and startup scripts. Preserve existing working files and establish a safe checkpoint. | Verified project inventory, backup/checkpoint, and prioritized gap list. |
+| 2 | Dec 30, 2026 | Finalize the implementation architecture for backend, frontend, database, AI runtime, integrations, security, and CREW WORLD. | Approved technical blueprint and module boundaries. |
+| 3 | Dec 31, 2026 | Make the development environment reproducible; validate Python/Node versions, configuration, dependency installation, environment variables, and startup. | Documented, repeatable local startup. |
+| 4 | Jan 1, 2027 | Implement Agent-0001's identity, personality/configuration, mission, operating rules, and persistent agent profile. | Agent identity loads consistently from stored configuration. |
+| 5 | Jan 2, 2027 | Connect the selected AI model through a backend-only provider interface and implement conversation orchestration. | Agent can respond through the application without exposing provider secrets to the client. |
+| 6 | Jan 3, 2027 | Implement persistent memory and conversation history with retrieval and clear data boundaries. | Memory and history survive application restarts and can be retrieved. |
+| 7 | Jan 4, 2027 | Implement task records, task states, execution interface, results, and activity events. | Working task lifecycle with traceable status and results. |
+
+**Week 1 acceptance test:** Submit a task, receive a reasoned response or execution result, restart the application, and verify Agent-0001's identity, memory, and task history persist.
+
+### Week 2 — Task execution, safety, and founder dashboard (January 5–11)
+
+| Day | Date | Assignment | Acceptance deliverable |
+|---|---|---|---|
+| 8 | Jan 5, 2027 | Implement multi-step task planning, task decomposition, progress tracking, and resumable execution. | Agent can represent a task as ordered steps and report progress. |
+| 9 | Jan 6, 2027 | Build a backend tool registry with explicit schemas, allowlists, and per-tool permission checks. | Agent can invoke only registered and authorized tools. |
+| 10 | Jan 7, 2027 | Implement founder approval requests, permission boundaries, action audit events, and rejection handling. | Restricted actions pause for approval and all decisions are recorded. |
+| 11 | Jan 8, 2027 | Add validation, error handling, bounded retries, recovery behavior, and automated backend tests. | Critical backend paths have repeatable tests and safe failure behavior. |
+| 12 | Jan 9, 2027 | Build the dashboard shell, navigation, Agent-0001 profile, and system-health/status views. | Usable dashboard foundation. |
+| 13 | Jan 10, 2027 | Build the founder command/chat interface connected to the backend conversation service. | Founder can communicate with the real backend agent. |
+| 14 | Jan 11, 2027 | Build task board, task detail/progress views, and activity feed. | Founder can assign and monitor tasks in the dashboard. |
+
+**Week 2 acceptance test:** From the dashboard, assign a task, watch its progress, inspect its activity record, and verify that a restricted action cannot proceed without the required approval.
+
+### Week 3 — Messenger and useful work capabilities (January 12–18)
+
+| Day | Date | Assignment | Acceptance deliverable |
+|---|---|---|---|
+| 15 | Jan 12, 2027 | Add agent settings and founder controls for identity configuration, memory review, and runtime preferences. | Founder can inspect and manage supported agent settings. |
+| 16 | Jan 13, 2027 | Implement Messenger data model and founder-to-Agent-0001 conversations with persistent history. | Founder inbox and Agent-0001 conversation work end to end. |
+| 17 | Jan 14, 2027 | Add message delivery/read states, unread counts, and in-app notification events. | Messaging status and notifications update from persisted events. |
+| 18 | Jan 15, 2027 | Add approval messages, report records, and safe attachment metadata/upload handling. | Messages can carry approval requests and supported files/reports. |
+| 19 | Jan 16, 2027 | Integrate dashboard, Messenger, memory, tasks, and approval workflows; test cross-feature state consistency. | Core founder workflows function together. |
+| 20 | Jan 17, 2027 | Add controlled web research and document-analysis workflows with explicit source/file access boundaries. | Agent can research and analyze permitted information and report sources/results. |
+| 21 | Jan 18, 2027 | Add background task processing, scheduling primitives, startup recovery, and runtime health monitoring. | Background tasks can continue without an open dashboard and recover safely after restart. |
+
+**Week 3 acceptance test:** Assign a multi-step research or document task, close the dashboard while the backend remains running, then reopen it and verify task progress, results, messages, and history.
+
+### Week 4 — Integrations and CREW WORLD prototype (January 19–25)
+
+| Day | Date | Assignment | Acceptance deliverable |
+|---|---|---|---|
+| 22 | Jan 19, 2027 | Integrate one real external service, prioritizing email or calendar according to available provider access and secure authorization. | One provider integration tested in a limited, permission-scoped workflow; otherwise a documented integration adapter ready for credentials. |
+| 23 | Jan 20, 2027 | Build financial research/reporting foundations and a separate simulated or paper-trading workflow. Do not enable live trading. | Clearly labeled paper/simulation records and financial action audit design. |
+| 24 | Jan 21, 2027 | Establish the first CREW WORLD scene, camera, environment, and walkable-space foundation. Prefer the existing React Three Fiber/Three.js scaffold for this 30-day prototype rather than making an unverified Unreal migration. | Initial 3D environment loads and is navigable. |
+| 25 | Jan 22, 2027 | Add Agent-0001's initial character representation and walking/camera controls. | Founder can move and look around the prototype. |
+| 26 | Jan 23, 2027 | Create a first-pass penthouse layout with representative rooms, furniture, and a small number of interactive objects. | Initial residence prototype is explorable. |
+| 27 | Jan 24, 2027 | Connect the 3D client to the backend using authenticated, narrowly scoped interfaces for identity and real agent status. | CREW WORLD displays verified Agent-0001 state from the backend. |
+| 28 | Jan 25, 2027 | Improve Windows startup, configuration checks, error reporting, setup instructions, and repeatability. | A clean Windows setup can start the application using documented steps. |
+
+**Week 4 acceptance test:** Walk around the initial 3D residence, view Agent-0001's backend-derived status, and verify that closing the 3D client does not stop the agent runtime.
+
+### Final validation and release (January 26–27)
+
+| Day | Date | Assignment | Acceptance deliverable |
+|---|---|---|---|
+| 29 | Jan 26, 2027 | Run end-to-end tests, permissions/security review, backup and restore checks, restart/recovery tests, and bug fixing. | Release candidate with known issues documented. |
+| 30 | Jan 27, 2027 | Complete final demonstration, user setup guide, release notes, GitHub version tag, and Windows installation package or documented launch process. | Agent-0001 MVP v0.1.0 release candidate and demonstration checklist. |
+
+### Daily work rhythm
+
+Target approximately eight focused hours per day, with breaks and flexibility for installation or long-running tests:
+
+- **8:00–10:00 AM:** implement the day's primary feature.
+- **10:00 AM–12:00 PM:** continue implementation and integration.
+- **12:00–1:00 PM:** break.
+- **1:00–3:00 PM:** complete feature work and connect dependent components.
+- **3:00–5:00 PM:** test, debug, document, and commit verified changes to GitHub.
+
+Times are suggested Houston/Central Time working hours and may be shifted without changing the daily deliverables.
+
+### Daily completion rules
+
+1. Inspect existing code before changing it; preserve working features and avoid unnecessary rewrites.
+2. Define a test for each deliverable and run it before marking the day complete.
+3. Never claim a feature works until it has been implemented and verified.
+4. Commit coherent, tested changes to GitHub and keep the working branch recoverable.
+5. Keep secrets, credentials, private files, and real financial data out of source control.
+6. Record incomplete work, blockers, test results, and the next day's starting point.
+7. Do not bypass security or approval requirements to meet the calendar. If a critical feature fails, fix or safely defer it and update the schedule transparently.
+
+### Explicitly deferred beyond the 30-day MVP
+
+- Seven executive agents and the complete MY CREW organizational hierarchy.
+- Automated recruitment and provisioning of specialized agents.
+- Full campus, conference room, and all agent residences in CREW WORLD.
+- Complete five-bedroom penthouse detailing and advanced world interactions.
+- Vehicle driving, boat operation, advanced physics, and full simulation systems.
+- Full Unreal Engine 5 migration and high-fidelity game production.
+- Live brokerage trading or autonomous movement of real money.
+- Production-grade phone, SMS, fax, and all communications-provider integrations.
+- Fully autonomous purchasing and business operations at scale.
+
+These remain future roadmap items. Financial research and paper trading during the sprint must be isolated from real funds. Live financial activity requires separate founder authorization, provider approval, tested safeguards, strict limits, audit records, and an emergency stop.
+
+### Sprint release acceptance criteria
+
+The January 27 MVP is considered demonstrable only when the following have been verified:
+
+- [ ] Agent-0001 has a persistent identity and configuration.
+- [ ] Conversations and supported memory survive application restarts.
+- [ ] Founder can create tasks and see task status, progress, and results.
+- [ ] Agent can execute only registered tools within granted permissions.
+- [ ] Sensitive actions pause for approval and create audit records.
+- [ ] Messenger stores conversations and displays basic message states.
+- [ ] At least one useful research or document-analysis workflow completes and reports its result.
+- [ ] Background processing continues while the dashboard and CREW WORLD clients are closed, provided the backend host remains running.
+- [ ] CREW WORLD prototype is walkable and displays backend-derived Agent-0001 identity/status.
+- [ ] Windows setup and launch steps are documented and tested.
+- [ ] Known limitations, security boundaries, and deferred features are documented honestly.
+
+**Schedule reality:** This is a high-intensity, best-effort MVP sprint. Third-party account approval, hardware limitations, model/provider availability, and integration issues can affect delivery. The acceptance criteria and safety boundaries take priority over an arbitrary date.
+
+---
+
 ## Product vision
 
 Agent-0001 is one persistent agent with connected digital and simulated-world representations:
