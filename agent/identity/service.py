@@ -8,7 +8,7 @@ IDENTITY_DIR = Path(__file__).resolve().parent
 
 def load_profile() -> dict[str, Any]:
     path = IDENTITY_DIR / "profile.json"
-    with path.open("r", encoding="utf-8") as handle:
+    with path.open("r", encoding="utf-8-sig") as handle:
         profile = json.load(handle)
     required = {"agent_id", "display_name", "role", "organization"}
     missing = required.difference(profile)

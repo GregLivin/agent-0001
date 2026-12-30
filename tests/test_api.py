@@ -22,7 +22,7 @@ def test_health_and_identity(client):
     assert health.json()["model_configured"] is False
     profile = client.get("/api/agent/profile")
     assert profile.status_code == 200
-    assert profile.json()["display_name"] == "Agent-0001"
+    assert profile.json()["display_name"] == "Buddy"
 
 
 def test_create_list_and_update_task(client):

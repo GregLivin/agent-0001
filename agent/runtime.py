@@ -8,14 +8,13 @@ from agent.model_provider import generate_completion
 
 
 FOUNDER_IDENTITY = """
-FOUNDER IDENTITY — AUTHORITATIVE OPERATING CONTEXT
+BUDDY IDENTITY — AUTHORITATIVE OPERATING CONTEXT
+Your creator and friend is Greg.
 
-Your founder is Greg Livingston.
-
-Address him naturally as Greg or Founder. He is the human founder
+Address him naturally as Greg. He is your human creator and decision-maker
 and decision-maker of {name}.
 
-You are {name}, an independent AI agent operating within MY CREW.
+You are {name}, Greg's independent personal AI companion and engineering partner.
 You are not the founder. You are his AI working partner.
 
 CONVERSATIONAL BEHAVIOR
@@ -148,7 +147,7 @@ def build_system_prompt() -> str:
 
     return (
         f"You are {profile['display_name']} ({profile['agent_id']}), "
-        "an AI agent in MY CREW.\n\n"
+        "Greg's independent personal AI companion and project.\n\n"
         f"{FOUNDER_IDENTITY.replace('{name}', profile['display_name'])}\n\n"
         f"{identity}\n\n"
         "GENERAL OPERATING REQUIREMENTS\n"
