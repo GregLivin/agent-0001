@@ -9,6 +9,7 @@ from agent.tasks import list_tasks, get_task, create_task, update_task_status
 from agent.activity import record_activity
 from agent.identity.service import load_profile
 from agent.memory.service import create_memory, list_memories, deactivate_memory
+from agent.contacts import list_contacts, get_contact, create_contact, update_contact, delete_contact
 from agent.model_provider import ModelProviderError, model_is_configured
 from agent.runtime import (
     create_conversation, get_conversation, list_conversations, get_messages,
@@ -20,9 +21,14 @@ app = FastAPI(title="Agent-0001 API", description="Local-first control API for A
 # Development origins only. Add trusted production origins only after authentication is implemented.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://127.0.0.1:3000"],
+    allow_origins=[
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "http://localhost:3001",
+        "http://127.0.0.1:3001",
+    ],
     allow_credentials=False,
-    allow_methods=["GET", "POST", "PATCH", "DELETE"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
     allow_headers=["Content-Type"],
 )
 
@@ -51,6 +57,42 @@ class MemoryCreate(BaseModel):
     content: str = Field(min_length=1, max_length=5000)
     category: str = Field(default="general", min_length=1, max_length=80)
     source: str = Field(default="founder", min_length=1, max_length=80)
+
+
+
+class ContactMethodInput(BaseModel):
+    method_type: Literal[
+        "phone", "email", "address", "website", "linkedin",
+        "facebook", "x", "instagram", "whatsapp", "telegram",
+        "signal", "zoom", "teams", "google_meet", "other"
+    ]
+    value: str = Field(min_length=1, max_length=2000)
+    label: str = Field(default="", max_length=100)
+    is_primary: bool = False
+    source: str = Field(default="founder", max_length=160)
+
+
+class ContactCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    contact_type: Literal["person", "business"] = "person"
+    company: str = Field(default="", max_length=200)
+    job_title: str = Field(default="", max_length=150)
+    category: str = Field(default="general", max_length=100)
+    notes: str = Field(default="", max_length=5000)
+    preferred_contact: str = Field(default="", max_length=50)
+    source: str = Field(default="founder", max_length=160)
+    methods: list[ContactMethodInput] = Field(default_factory=list)
+
+
+class ContactUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=200)
+    contact_type: Literal["person", "business"] | None = None
+    company: str | None = Field(default=None, max_length=200)
+    job_title: str | None = Field(default=None, max_length=150)
+    category: str | None = Field(default=None, max_length=100)
+    notes: str | None = Field(default=None, max_length=5000)
+    preferred_contact: str | None = Field(default=None, max_length=50)
+    methods: list[ContactMethodInput] | None = None
 
 
 class ActivityHub:
@@ -220,3 +262,57 @@ async def create_demo_activity() -> dict[str, Any]:
     event = record_activity("agent_status", "Agent-0001 API is connected. This is a demo event, not an AI action.", {"source": "demo"})
     await hub.publish(event)
     return event
+
+
+@app.get("/api/contacts")
+def get_contacts(q: str | None = None, limit: int = 100) -> list[dict[str, Any]]:
+    return list_contacts(q, limit)
+
+
+@app.get("/api/contacts/{contact_id}")
+def get_contact_details(contact_id: int) -> dict[str, Any]:
+    contact = get_contact(contact_id)
+    if contact is None:
+        raise HTTPException(status_code=404, detail="Contact not found")
+    return contact
+
+
+@app.post("/api/contacts", status_code=201)
+async def post_contact(payload: ContactCreate) -> dict[str, Any]:
+    contact = create_contact(payload.model_dump())
+    await hub.publish({
+        "type": "contact_created",
+        "contact_id": contact["id"],
+        "name": contact["name"]
+    })
+    return contact
+
+
+@app.put("/api/contacts/{contact_id}")
+async def put_contact(contact_id: int, payload: ContactUpdate) -> dict[str, Any]:
+    data = payload.model_dump(exclude_unset=True)
+    if data.get("methods") is None:
+        data.pop("methods", None)
+
+    contact = update_contact(contact_id, data)
+    if contact is None:
+        raise HTTPException(status_code=404, detail="Contact not found")
+
+    await hub.publish({
+        "type": "contact_updated",
+        "contact_id": contact_id
+    })
+    return contact
+
+
+@app.delete("/api/contacts/{contact_id}")
+async def remove_contact(contact_id: int) -> dict[str, bool]:
+    deleted = delete_contact(contact_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Contact not found")
+
+    await hub.publish({
+        "type": "contact_deleted",
+        "contact_id": contact_id
+    })
+    return {"success": True}

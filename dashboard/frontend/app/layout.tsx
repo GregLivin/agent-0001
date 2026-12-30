@@ -1,10 +1,10 @@
-import type { Metadata, Viewport } from "next";
+﻿import type { Metadata, Viewport } from "next";
 import { ServiceWorkerRegister } from "./service-worker-register";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Agent-0001 | MY CREW",
-  description: "Agent-0001 control room and CREW WORLD simulation",
+  title: "Agent-0001 | Independent AI",
+  description: "Agent-0001 standalone AI control center and virtual residence",
   applicationName: "Agent-0001",
   manifest: "/manifest.json",
   appleWebApp: {
@@ -24,7 +24,9 @@ export const viewport: Viewport = {
   themeColor: "#080d18",
 };
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
       <body>

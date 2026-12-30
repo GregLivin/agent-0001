@@ -75,6 +75,42 @@ def initialize_database() -> None:
         """)
         connection.execute("CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id, id)")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_memories_active ON memories(is_active, id)")
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS contacts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                contact_type TEXT NOT NULL DEFAULT 'person',
+                company TEXT NOT NULL DEFAULT '',
+                job_title TEXT NOT NULL DEFAULT '',
+                category TEXT NOT NULL DEFAULT 'general',
+                notes TEXT NOT NULL DEFAULT '',
+                preferred_contact TEXT NOT NULL DEFAULT '',
+                source TEXT NOT NULL DEFAULT 'founder',
+                email_search TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS contact_methods (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                contact_id INTEGER NOT NULL,
+                method_type TEXT NOT NULL,
+                value TEXT NOT NULL,
+                label TEXT NOT NULL DEFAULT '',
+                is_primary INTEGER NOT NULL DEFAULT 0,
+                source TEXT NOT NULL DEFAULT 'founder',
+                verified_at TEXT,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(contact_id) REFERENCES contacts(id) ON DELETE CASCADE
+            )
+        """)
+
+        connection.execute("CREATE INDEX IF NOT EXISTS idx_contacts_name ON contacts(name)")
+        connection.execute("CREATE INDEX IF NOT EXISTS idx_contact_methods_contact ON contact_methods(contact_id)")
+
         connection.commit()
 
 
