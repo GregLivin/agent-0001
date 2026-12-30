@@ -205,10 +205,10 @@ async def post_chat(payload: ChatRequest) -> dict[str, Any]:
     try:
         answer = await respond_to_conversation(conversation["id"], payload.message)
     except ModelProviderError as exc:
-        record_activity("chat_failed", "Agent-0001 could not complete a chat response.", {"conversation_id": conversation["id"], "error": str(exc)})
+        record_activity("chat_failed", f"{settings.agent_name} could not complete a chat response.", {"conversation_id": conversation["id"], "error": str(exc)})
         raise HTTPException(status_code=502, detail=str(exc)) from exc
     assistant_message = save_message(conversation["id"], "assistant", answer)
-    event = record_activity("assistant_response", "Agent-0001 responded in a conversation.", {"conversation_id": conversation["id"], "message_id": assistant_message["id"]})
+    event = record_activity("assistant_response", f"{settings.agent_name} responded in a conversation.", {"conversation_id": conversation["id"], "message_id": assistant_message["id"]})
     await hub.publish({"type": "assistant_response", "conversation_id": conversation["id"], "message": assistant_message})
     return {"conversation": get_conversation(conversation["id"]), "user_message": user_message,
             "assistant_message": assistant_message, "activity": event}

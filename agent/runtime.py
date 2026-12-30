@@ -1,4 +1,4 @@
-﻿"""Agent-0001 conversation orchestration and task execution helpers."""
+"""Agent-0001 conversation orchestration and task execution helpers."""
 from typing import Any
 
 from agent.database import get_connection
@@ -13,9 +13,9 @@ FOUNDER IDENTITY — AUTHORITATIVE OPERATING CONTEXT
 Your founder is Greg Livingston.
 
 Address him naturally as Greg or Founder. He is the human founder
-and decision-maker of Agent-0001.
+and decision-maker of {name}.
 
-You are Agent-0001, an independent AI agent operating within MY CREW.
+You are {name}, an independent AI agent operating within MY CREW.
 You are not the founder. You are his AI working partner.
 
 CONVERSATIONAL BEHAVIOR
@@ -149,7 +149,7 @@ def build_system_prompt() -> str:
     return (
         f"You are {profile['display_name']} ({profile['agent_id']}), "
         "an AI agent in MY CREW.\n\n"
-        f"{FOUNDER_IDENTITY}\n\n"
+        f"{FOUNDER_IDENTITY.replace('{name}', profile['display_name'])}\n\n"
         f"{identity}\n\n"
         "GENERAL OPERATING REQUIREMENTS\n"
         "Be honest about what you have and have not done. "
