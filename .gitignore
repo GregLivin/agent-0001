@@ -27,3 +27,13 @@ coverage/
 .idea/
 .DS_Store
 Thumbs.db
+.env.*
+!.env.example
+backups/
+backup-before-ollama/
+logs/
+*.sqlite
+*.sqlite3
+*.db
+*.pem
+*.key

@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
@@ -403,4 +403,3 @@ export default function ResidenceScene() {
     </div>
   );
 }
-
