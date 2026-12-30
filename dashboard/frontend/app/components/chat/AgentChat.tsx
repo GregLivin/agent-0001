@@ -167,7 +167,8 @@ export default function AgentChat() {
       });
 
       if (!response.ok) {
-        throw new Error(`Agent request failed (${response.status}).`);
+        const errorText = await response.text();
+        throw new Error(`Agent request failed (${response.status}): ${errorText}`);
       }
 
       const data = await response.json();

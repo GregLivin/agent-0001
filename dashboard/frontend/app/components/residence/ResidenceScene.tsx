@@ -6,7 +6,6 @@ import {
   CapsuleCollider,
   Physics,
   RigidBody,
-  useBeforePhysicsStep,
 } from "@react-three/rapier";
 import * as THREE from "three";
 
@@ -248,20 +247,21 @@ function Character() {
     };
   }, [gl]);
 
-  // Read cached physics values before each Rapier simulation step.
-  useBeforePhysicsStep(() => {
+  // Run character controls before Rapier begins its physics step.
+  // This keeps rigid-body mutations outside the Rust world-step callback.
+  useFrame((_, delta) => {
     if (!body.current) return;
 
     const currentPosition = characterPosition.current;
     const currentVerticalVelocity = characterVerticalVelocity.current;
 
     const forward =
-      Number(keys.current.KeyW || keys.current.ArrowUp) -
-      Number(keys.current.KeyS || keys.current.ArrowDown);
+      Number(!!(keys.current.KeyW || keys.current.ArrowUp)) -
+      Number(!!(keys.current.KeyS || keys.current.ArrowDown));
 
     const sideways =
-      Number(keys.current.KeyD || keys.current.ArrowRight) -
-      Number(keys.current.KeyA || keys.current.ArrowLeft);
+      Number(!!(keys.current.KeyD || keys.current.ArrowRight)) -
+      Number(!!(keys.current.KeyA || keys.current.ArrowLeft));
 
     const direction = new THREE.Vector3(
       -Math.sin(yaw.current) * forward +
@@ -308,12 +308,8 @@ function Character() {
 
       body.current.setRotation(rotation, true);
     }
-  });
 
-  // Update cached position and velocity during the normal render frame.
-  useFrame((_, delta) => {
-    if (!body.current) return;
-
+    // Read the previous completed physics state for the camera.
     const position = body.current.translation();
     const velocity = body.current.linvel();
 
@@ -338,8 +334,7 @@ function Character() {
       position.y + 0.6,
       position.z
     );
-  });
-
+  }, -1);
   return (
     <RigidBody
       ref={body}
