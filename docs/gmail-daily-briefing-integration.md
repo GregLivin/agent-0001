@@ -1,6 +1,6 @@
 # Buddy Gmail Daily Briefing Integration
 
-**Status:** Approved design; implementation not yet enabled.
+**Status:** Initial backend and Buddy HQ inbox UI committed; local installation, Google OAuth configuration, runtime tests, and delivery scheduler remain pending.
 **Target branch:** `complete-buddy-build`
 **Owner:** Founder
 **Timezone:** `America/Chicago`
@@ -101,3 +101,47 @@ Do not add these values to chat, Git, logs, or the frontend.
 - Inbox reading and approved label actions become available after account connection and founder authorization.
 - Daily Briefing email delivery remains OFF until a successful test and a separate founder activation action.
 - Reply drafts remain local to Buddy; no reply is sent automatically.
+
+
+## Initial implementation committed
+
+The following initial code is now on `complete-buddy-build`:
+
+- `agent/gmail_integration.py`: OAuth connect/callback, secure refresh-token storage through Windows Credential Manager, status, inbox search/list, message reading, label actions, disconnect, and founder-only manual test send.
+- `dashboard/frontend/app/gmail/page.tsx`: Gmail inbox UI, search, open message, mark read/unread, star/unstar, archive, connect/disconnect, and manual test email.
+- Buddy HQ navigation link to Gmail.
+- API route registration and authenticated endpoints; OAuth callback is protected by expiring one-time state.
+- Default disconnected state and disabled scheduled delivery.
+- Initial API tests for auth, disconnected state, unsupported actions, and founder recipient enforcement.
+
+## Local Google Cloud setup required
+
+1. Create/select a Google Cloud project and enable the Gmail API.
+2. Configure OAuth consent screen and add the founder account as a test user while testing.
+3. Create an OAuth client of type **Web application**.
+4. Add this exact authorized redirect URI:
+   `http://127.0.0.1:8000/api/integrations/gmail/callback`
+5. Download the OAuth client JSON to:
+   `secrets/gmail-oauth-client.json`
+   This path is ignored by Git; never commit the file.
+6. Add these local values to the project's ignored `.env`:
+   - `GMAIL_FOUNDER_EMAIL=your-own-google-address`
+   - `GMAIL_OAUTH_CLIENT_FILE=secrets/gmail-oauth-client.json`
+   - `GMAIL_OAUTH_REDIRECT_URI=http://127.0.0.1:8000/api/integrations/gmail/callback`
+7. Install the updated Python requirements, restart the backend, sign into Buddy HQ, and open the Gmail page.
+8. Connect the Google account. Confirm the address matches the configured founder address.
+9. Test inbox read and label actions, then send one manual test message to the founder's own address.
+
+The OAuth client JSON is a local credential file and must never be uploaded to chat or source control. Google OAuth verification/publishing and the seven-day refresh-token behavior for External/Testing apps must be resolved before enabling unattended daily delivery.
+
+## Not yet implemented / not yet certified
+
+- Automated weekday 6:00 AM `America/Chicago` Daily Briefing delivery scheduler.
+- Delivery idempotency and durable send audit workflow.
+- Full attachment preview/download support.
+- Full thread conversation rendering.
+- Formal Google OAuth verification/publishing.
+- Runtime test results on the founder's Windows machine.
+- Security review and release certification.
+
+**No claim is made that Gmail has been connected or that the new code has passed runtime tests yet.**
