@@ -466,3 +466,44 @@ def test_approval_decision_rejects_untrusted_origin(client):
     unchanged = get_approval_request(approval_id)
     assert unchanged["status"] == "pending"
     assert unchanged["decided_at"] is None
+
+
+def test_gmail_integration_is_disconnected_and_delivery_disabled_by_default(client):
+    response = client.get("/api/integrations/gmail/status")
+    assert response.status_code == 200
+    status = response.json()
+    assert status["connected"] is False
+    assert status["delivery_enabled"] is False
+
+
+def test_gmail_routes_require_founder_session(client):
+    client.cookies.delete("agent_founder_session")
+    assert client.get("/api/integrations/gmail/status").status_code == 401
+    assert client.get("/api/integrations/gmail/messages").status_code == 401
+    assert client.post("/api/integrations/gmail/connect").status_code == 401
+
+
+def test_gmail_label_action_rejects_unapproved_actions(client):
+    response = client.post(
+        "/api/integrations/gmail/messages/example-id/action",
+        json={"action": "delete"},
+    )
+    assert response.status_code == 422
+
+
+def test_gmail_test_sender_rejects_account_mismatch_before_network_call(client, monkeypatch):
+    from agent.gmail_integration import initialize_gmail_schema
+    from agent.database import get_connection
+
+    monkeypatch.setattr(settings, "gmail_founder_email", "founder@example.com")
+    initialize_gmail_schema()
+    with get_connection() as connection:
+        connection.execute(
+            "UPDATE gmail_integration SET connected_email = ? WHERE id = 1",
+            ("different@example.com",),
+        )
+    response = client.post(
+        "/api/integrations/gmail/send-founder-test",
+        json={"subject": "Test", "body": "Test only"},
+    )
+    assert response.status_code == 403
