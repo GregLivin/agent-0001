@@ -135,7 +135,12 @@ def build_system_prompt() -> str:
     remaining = 12000
 
     for item in memories:
-        line = f"- ({item['category']}) {item['content'][:1000]}"
+        line = (
+            f"- [{item.get('verification_status', 'unverified')} | "
+            f"confidence={item.get('confidence', 0.5):.2f} | "
+            f"source={item.get('source', 'unknown')}] "
+            f"({item['category']}) {item['content'][:1000]}"
+        )
 
         if len(line) > remaining:
             break
