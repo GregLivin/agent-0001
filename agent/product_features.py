@@ -16,7 +16,6 @@ from pydantic import BaseModel, Field
 
 from agent.database import get_connection
 from agent.activity import record_activity
-from agent.scheduler import create_mission
 
 router = APIRouter(prefix="/api", tags=["Buddy product features"])
 
@@ -224,6 +223,11 @@ class InboxMessageCreate(BaseModel):
     subject: str = Field(min_length=1, max_length=200)
     body: str = Field(min_length=1, max_length=12000)
     message_type: Literal["internal","report","alert"] = "internal"
+
+class ChangeLogCreate(BaseModel):
+    actor: Literal['founder','buddy'] = 'founder'
+    change_type: str = Field(min_length=1, max_length=100)
+    description: str = Field(min_length=1, max_length=3000)
 
 class ScheduleDefinitionCreate(BaseModel):
     name: str = Field(min_length=1, max_length=160)
@@ -434,10 +438,10 @@ def get_change_log(limit: int=100) -> list[dict[str, Any]]:
         return [dict(r) for r in db.execute("SELECT * FROM system_change_log ORDER BY id DESC LIMIT ?",(safe,))]
 
 @router.post("/maintenance/change-log", status_code=201)
-def post_change_log(actor: Literal["founder","buddy"], change_type: str=Field(min_length=1), description: str=Field(min_length=1)) -> dict[str, Any]:
+def post_change_log(payload: ChangeLogCreate) -> dict[str, Any]:
     now=_now()
     with get_connection() as db:
-        cur=db.execute("INSERT INTO system_change_log(actor,change_type,description,created_at) VALUES(?,?,?,?)",(actor,change_type[:100],description[:3000],now))
+        cur=db.execute("INSERT INTO system_change_log(actor,change_type,description,created_at) VALUES(?,?,?,?)",(payload.actor,payload.change_type,payload.description,now))
         return dict(db.execute("SELECT * FROM system_change_log WHERE id=?",(cur.lastrowid,)).fetchone())
 
 @router.get("/mission-schedules")
