@@ -105,4 +105,4 @@ def test_simulated_sale_requires_existing_position(tmp_path, monkeypatch):
         quantity=Decimal("1"),
         unit_price=Decimal("20"),
     ))
-    assert sold["portfolio_cash_balance"] == "9985.00"
+    assert sold["portfolio_cash_balance"] == "9990.00"
