@@ -8,23 +8,22 @@
 
 ## Founder authorization
 
-The founder approved an outbound-only Gmail integration for automatic weekday delivery of Buddy's Daily Briefing, restricted to the founder's own verified email address, after testing.
+The founder initially approved send-only Gmail access for weekday Daily Briefing delivery, then expanded the request to include a normal Gmail inbox inside Buddy HQ. The founder explicitly approved reading email and the dashboard actions mark read/unread, star/unstar, and archive. Daily Briefing sending remains restricted to the founder's own verified email address. Automatic delivery remains disabled until testing and separate activation.
 
 This approval authorizes implementation of the described capability. It does not authorize connecting an account, creating Google Cloud credentials, sending an email, enabling the schedule, or activating Buddy's paused mission engine without the founder completing the relevant setup and tests.
 
 ## Permission boundary
 
-- Request Gmail API scope `https://www.googleapis.com/auth/gmail.send` only for Gmail access.
-- Use OpenID Connect identity scopes only if needed to identify and verify the connected Google account; do not request Gmail read, compose, modify, metadata, labels, settings, or full-mailbox scopes.
+- Request only `https://www.googleapis.com/auth/gmail.modify` for Gmail operations. This scope is required for reading messages and changing message labels (mark read/unread, star/unstar, archive); it also technically permits sending. Do not add `gmail.send`, `gmail.readonly`, `gmail.labels`, `gmail.compose`, `mail.google.com`, or any other Gmail scope unless a later explicit founder approval and documented necessity justify a scope change.
+- Because `gmail.modify` technically permits sending, enforce an application-level recipient allowlist on every send: only the founder's verified configured email address is allowed for automatic Daily Briefing delivery. Reject CC, BCC, multiple recipients, aliases, and recipient overrides.
+- No inbox-reading capability may be used to initiate or authorize sending to other people. Do not provide arbitrary recipient fields in the UI or API.
+- Inbox features: list/search messages, fetch message bodies and attachment metadata/content when the founder opens them, show thread content, mark read/unread, star/unstar, and archive (remove `INBOX` label).
+- Do not implement delete, trash, permanent delete, spam reporting, forwarding, Gmail draft creation, or sending replies in this release. Reply text may be prepared and saved inside Buddy as an unsent local draft; sending a reply requires a separate explicit founder approval and a later reviewed action flow.
 - Use the Gmail API, not SMTP/IMAP.
-- No inbox, message, thread, attachment, draft, label, settings, or mailbox-reading endpoints.
-- No sending to arbitrary recipients. The recipient must equal a founder-configured, verified address stored in Buddy's protected configuration.
-- Reject CC, BCC, additional recipients, aliases, and recipient overrides.
-- No other external email may use this integration.
+- No access to Gmail settings, forwarding rules, filters, contacts, or other Google services.
 - Do not expose OAuth access or refresh tokens, client secrets, authorization codes, or raw credentials in logs, API responses, UI, or activity details.
 
-Google classifies `gmail.send` as a sensitive scope that permits sending only; it does not grant mailbox read or modify privileges. The Gmail API is preferred over SMTP/IMAP because the latter requires the broad `mail.google.com` scope.
-
+Google classifies `gmail.modify` as a restricted scope that allows reading, composing, and sending messages, but not immediate permanent deletion. This broad technical permission is needed for the requested read and label-modification actions; Buddy must enforce the narrower application behavior above.
 ## Proposed architecture
 
 1. **Buddy HQ / Integrations / Gmail**
@@ -76,7 +75,7 @@ Automatic delivery remains OFF until all gates pass:
 7. Verify secure refresh-token storage and successful token refresh.
 8. Run unit tests for recipient allowlisting, scope validation, state expiry/replay, token-store failure, duplicate prevention, timezone/DST scheduling, and failure handling.
 9. Send one founder-approved test email to the exact configured founder address.
-10. Confirm delivery and audit record; verify the integration cannot read inbox content or send to any other recipient.
+10. Confirm delivery and audit record; verify inbox features work, delete/trash/reply-send paths are unavailable, and the sender rejects every recipient except the founder's verified address.
 11. Only after founder review, explicitly enable weekday automatic delivery.
 
 ## Google OAuth testing caveat
@@ -99,4 +98,6 @@ Do not add these values to chat, Git, logs, or the frontend.
 - Buddy's global mission pause and emergency stop remain unchanged.
 - Gmail delivery is separately controlled and cannot resume missions.
 - No emails are sent merely because OAuth connection succeeds.
-- No email is sent until a successful test and a separate founder activation action.
+- Inbox reading and approved label actions become available after account connection and founder authorization.
+- Daily Briefing email delivery remains OFF until a successful test and a separate founder activation action.
+- Reply drafts remain local to Buddy; no reply is sent automatically.
