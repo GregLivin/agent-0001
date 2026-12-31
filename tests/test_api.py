@@ -242,11 +242,7 @@ def test_global_pause_fails_closed_when_setting_is_missing(client):
 
 
 def test_emergency_stop_latches_and_requires_explicit_clear(client):
-    from agent.scheduler import (
-        clear_emergency_stop,
-        is_emergency_stopped,
-        is_globally_paused,
-    )
+    from agent.scheduler import is_emergency_stopped, is_globally_paused
 
     initial = client.get("/api/scheduler/status").json()
     assert initial["emergency_stopped"] is False
@@ -261,7 +257,10 @@ def test_emergency_stop_latches_and_requires_explicit_clear(client):
     assert blocked.status_code == 409
     assert is_globally_paused() is True
 
-    clear_emergency_stop()
+    cleared = client.post("/api/scheduler/clear-emergency-stop")
+    assert cleared.status_code == 200
+    assert cleared.json()["emergency_stopped"] is False
+    assert cleared.json()["globally_paused"] is True
     assert is_emergency_stopped() is False
     assert is_globally_paused() is True
 
