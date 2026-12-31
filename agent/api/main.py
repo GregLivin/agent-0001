@@ -100,7 +100,10 @@ class ChatRequest(BaseModel):
 class MemoryCreate(BaseModel):
     content: str = Field(min_length=1, max_length=5000)
     category: str = Field(default="general", min_length=1, max_length=80)
-    source: str = Field(default="founder", min_length=1, max_length=80)
+    source: str = Field(default="founder", min_length=1, max_length=160)
+    verification_status: Literal["verified", "unverified", "assumption", "plan"] = "unverified"
+    confidence: float = Field(default=0.5, ge=0, le=1)
+    source_uri: str = Field(default="", max_length=2000)
 
 
 
@@ -451,7 +454,7 @@ def get_memories(q: str | None = None, limit: int = 100) -> list[dict[str, Any]]
 @app.post("/api/memories", status_code=201)
 async def post_memory(payload: MemoryCreate) -> dict[str, Any]:
     try:
-        memory = create_memory(payload.content, payload.category, payload.source)
+        memory = create_memory(payload.content, payload.category, payload.source, payload.verification_status, payload.confidence, payload.source_uri)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     await hub.publish({"type": "memory_saved", "memory": memory})
