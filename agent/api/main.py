@@ -32,6 +32,7 @@ from agent.scheduler import (
     is_globally_paused,
     set_global_pause,
     trigger_emergency_stop,
+    clear_emergency_stop,
 )
 
 @asynccontextmanager
@@ -348,6 +349,20 @@ async def emergency_stop_all_missions() -> dict[str, Any]:
         "globally_paused": True,
     })
     return status
+
+
+@app.post("/api/scheduler/clear-emergency-stop")
+async def clear_scheduler_emergency_stop() -> dict[str, Any]:
+    # The emergency latch can only be cleared by an authenticated founder.
+    # Clearing it deliberately does NOT resume missions; global pause remains on.
+    result = clear_emergency_stop()
+    status = scheduler_status()
+    await hub.publish({
+        "type": "scheduler_emergency_stop_cleared",
+        "emergency_stopped": False,
+        "globally_paused": True,
+    })
+    return {**status, **result}
 
 
 @app.post("/api/scheduler/resume-all")
