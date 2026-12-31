@@ -478,6 +478,18 @@ async def _runner() -> None:
     while True:
         await _write_progress_report()
 
+        # Recurring definitions are inert unless the founder approved and enabled them.
+        if not is_globally_paused() and not is_emergency_stopped():
+            try:
+                from agent.product_features import enqueue_due_schedules
+                enqueue_due_schedules()
+            except Exception as exc:
+                record_activity(
+                    "schedule_dispatch_error",
+                    "Recurring schedule dispatcher encountered an error.",
+                    {"error": f"{type(exc).__name__}: {exc}"},
+                )
+
         if (
             not is_globally_paused()
             and not is_emergency_stopped()
