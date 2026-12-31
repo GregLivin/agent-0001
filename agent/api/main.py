@@ -11,6 +11,7 @@ from agent.auth import COOKIE_NAME, password_matches, make_session, valid_sessio
 from agent.database import initialize_database, get_connection
 from agent.tasks import list_tasks, get_task, create_task, update_task_status
 from agent.activity import record_activity
+from agent.gmail_integration import router as gmail_router, initialize_gmail_schema
 from agent.identity.service import load_profile
 from agent.memory.service import create_memory, list_memories, deactivate_memory
 from agent.contacts import list_contacts, get_contact, create_contact, update_contact, delete_contact
@@ -39,6 +40,7 @@ from agent.scheduler import (
 async def lifespan(app: FastAPI):
     initialize_database()
     initialize_product_features()
+    initialize_gmail_schema()
     initialize_scheduler()
     start_scheduler()
     try:
@@ -54,6 +56,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 app.include_router(product_features_router)
+app.include_router(gmail_router)
 
 # Development origins only. Add trusted production origins only after authentication is implemented.
 app.add_middleware(
@@ -182,6 +185,7 @@ PUBLIC_HTTP_PATHS = {
     "/api/auth/login",
     "/api/auth/logout",
     "/api/auth/session",
+    "/api/integrations/gmail/callback",
 }
 
 
