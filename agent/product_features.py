@@ -250,6 +250,9 @@ class ChangeLogCreate(BaseModel):
     change_type: str = Field(min_length=1, max_length=100)
     description: str = Field(min_length=1, max_length=3000)
 
+class ScheduleApproval(BaseModel):
+    enabled: bool
+
 class ScheduleDefinitionCreate(BaseModel):
     name: str = Field(min_length=1, max_length=160)
     department_slug: str
@@ -492,3 +495,83 @@ def post_mission_schedule(payload: ScheduleDefinitionCreate) -> dict[str, Any]:
         item["schedule"]=json.loads(item.pop("schedule_json"))
     record_activity("mission_schedule_proposed",payload.name,{"schedule_id":item["id"],"enabled":False})
     return item
+
+
+@router.put("/mission-schedules/{schedule_id}/approval")
+def approve_mission_schedule(schedule_id: int, payload: ScheduleApproval) -> dict[str, Any]:
+    """Founder-session protected schedule enable/disable operation."""
+    now = _now()
+    with get_connection() as db:
+        row = db.execute("SELECT * FROM mission_schedule_definitions WHERE id=?", (schedule_id,)).fetchone()
+        if row is None:
+            raise HTTPException(404, "Mission schedule not found")
+        config = json.loads(row["schedule_json"])
+        if payload.enabled:
+            try:
+                ZoneInfo(row["timezone"])
+            except ZoneInfoNotFoundError as exc:
+                raise HTTPException(422, "Unknown schedule timezone") from exc
+            time_value = config.get("time")
+            try:
+                hour, minute = (int(part) for part in time_value.split(":"))
+                if len(time_value) != 5 or not (0 <= hour <= 23 and 0 <= minute <= 59):
+                    raise ValueError
+            except (AttributeError, TypeError, ValueError) as exc:
+                raise HTTPException(422, "Set a valid local schedule time using HH:MM") from exc
+            frequency = config.get("frequency")
+            if frequency not in {"daily", "weekly"}:
+                raise HTTPException(422, "Schedule frequency must be daily or weekly")
+            if frequency == "weekly":
+                days = config.get("days")
+                if not isinstance(days, list) or not days or any(type(day) is not int or day < 0 or day > 6 for day in days):
+                    raise HTTPException(422, "Weekly schedules require days numbered 0 through 6")
+        db.execute(
+            "UPDATE mission_schedule_definitions SET enabled=?,founder_approved=?,updated_at=? WHERE id=?",
+            (1 if payload.enabled else 0, 1 if payload.enabled else 0, now, schedule_id),
+        )
+        item = dict(db.execute("SELECT * FROM mission_schedule_definitions WHERE id=?", (schedule_id,)).fetchone())
+        item["schedule"] = json.loads(item.pop("schedule_json"))
+    record_activity("mission_schedule_approved" if payload.enabled else "mission_schedule_disabled",
+                    item["name"], {"schedule_id": schedule_id, "enabled": payload.enabled})
+    return item
+
+
+def enqueue_due_schedules() -> int:
+    """Queue due local reasoning missions only for founder-approved schedules."""
+    from agent.scheduler import create_mission
+    now_utc = datetime.now(timezone.utc)
+    with get_connection() as db:
+        rows = db.execute(
+            "SELECT * FROM mission_schedule_definitions WHERE enabled=1 AND founder_approved=1"
+        ).fetchall()
+    queued = 0
+    for row in rows:
+        try:
+            local_now = now_utc.astimezone(ZoneInfo(row["timezone"]))
+            config = json.loads(row["schedule_json"])
+            if local_now.strftime("%H:%M") != config.get("time"):
+                continue
+            frequency = config.get("frequency")
+            if frequency == "weekly" and local_now.weekday() not in config.get("days", []):
+                continue
+            if frequency not in {"daily", "weekly"}:
+                continue
+            run_key = local_now.strftime("%Y-%m-%dT%H:%M")
+            if row["last_enqueued_for"] == run_key:
+                continue
+            mission = create_mission(
+                row["mission_title"], row["mission_description"],
+                row["department_slug"], "normal", None,
+            )
+            with get_connection() as db:
+                db.execute(
+                    "UPDATE mission_schedule_definitions SET last_enqueued_for=?,updated_at=? WHERE id=?",
+                    (run_key, _now(), row["id"]),
+                )
+            record_activity("scheduled_mission_enqueued", row["name"],
+                            {"schedule_id": row["id"], "mission_id": mission["id"], "scheduled_for": run_key})
+            queued += 1
+        except (ValueError, ZoneInfoNotFoundError, json.JSONDecodeError) as exc:
+            record_activity("scheduled_mission_error", row["name"],
+                            {"schedule_id": row["id"], "error": str(exc)})
+    return queued
