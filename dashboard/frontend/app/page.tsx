@@ -184,9 +184,9 @@ export default function DashboardPage() {
 
           <div className="buddy-nav-group">
             <span className="buddy-nav-heading">INTELLIGENCE</span>
-            <div className="buddy-nav-item is-planned">
-              <Brain size={17} /><span>Memory & Knowledge</span><small>PLANNED</small>
-            </div>
+            <a className="buddy-nav-item" href="/hq">
+              <Brain size={17} /><span>Buddy HQ Modules</span>
+            </a>
             <div className="buddy-nav-item is-planned">
               <Activity size={17} /><span>Research</span><small>PLANNED</small>
             </div>
