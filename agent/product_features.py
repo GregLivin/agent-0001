@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from decimal import Decimal, InvalidOperation
 from typing import Any, Literal
 
@@ -156,9 +157,13 @@ def initialize_product_features() -> None:
             founder_approved INTEGER NOT NULL DEFAULT 0,
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL,
+            last_enqueued_for TEXT,
             FOREIGN KEY(department_slug) REFERENCES departments(slug)
         );
         """)
+        schedule_columns = {row['name'] for row in db.execute('PRAGMA table_info(mission_schedule_definitions)').fetchall()}
+        if 'last_enqueued_for' not in schedule_columns:
+            db.execute('ALTER TABLE mission_schedule_definitions ADD COLUMN last_enqueued_for TEXT')
         now = _now()
         for slug, name, description in DEPARTMENTS:
             db.execute(
@@ -168,6 +173,22 @@ def initialize_product_features() -> None:
                      name=excluded.name, description=excluded.description,
                      updated_at=excluded.updated_at""",
                 (slug, name, description, now, now),
+            )
+        property_schedule = db.execute(
+            "SELECT id FROM mission_schedule_definitions WHERE name=? LIMIT 1",
+            ("Weekday Property Search Report",),
+        ).fetchone()
+        if property_schedule is None:
+            db.execute(
+                """INSERT INTO mission_schedule_definitions
+                   (name,department_slug,mission_title,mission_description,timezone,schedule_json,
+                    enabled,founder_approved,created_at,updated_at)
+                   VALUES(?,?,?,?,?,?,0,0,?,?)""",
+                ("Weekday Property Search Report", "real-estate",
+                 "Prepare weekday property search report",
+                 "Prepare a report only from evidence available locally. If current listing data is unavailable, clearly state that no live search was performed.",
+                 "America/Chicago", json.dumps({"frequency":"weekly","days":[0,1,2,3,4],"time":"06:00"}),
+                 now, now),
             )
         row = db.execute("SELECT id FROM simulated_portfolios ORDER BY id LIMIT 1").fetchone()
         if row is None:
