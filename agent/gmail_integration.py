@@ -260,7 +260,7 @@ def gmail_callback(request: Request, state: str = Query(...), error: str | None 
         raise
     except Exception as exc:
         raise HTTPException(status_code=400, detail="Gmail authorization could not be verified. Check OAuth configuration and retry.") from exc
-    return RedirectResponse(url="http://localhost:3000/hq?gmail=connected", status_code=303)
+    return RedirectResponse(url="http://localhost:3000/gmail?gmail=connected", status_code=303)
 
 
 @router.post("/disconnect")
@@ -286,8 +286,9 @@ def gmail_messages(
             userId="me", q=q, pageToken=page_token, maxResults=max_results
         ).execute()
         items = []
+        service = _gmail_service()
         for item in response.get("messages", []):
-            msg = _gmail_service().users().messages().get(
+            msg = service.users().messages().get(
                 userId="me", id=item["id"], format="metadata",
                 metadataHeaders=["From", "To", "Subject", "Date"]
             ).execute()
