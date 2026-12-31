@@ -4,18 +4,34 @@ from agent.database import get_connection
 from agent.activity import record_activity
 
 
-def create_memory(content: str, category: str = "general", source: str = "founder") -> dict[str, Any]:
+def create_memory(
+    content: str,
+    category: str = "general",
+    source: str = "founder",
+    verification_status: str = "unverified",
+    confidence: float = 0.5,
+    source_uri: str = "",
+) -> dict[str, Any]:
     clean_content = content.strip()
     if not clean_content:
         raise ValueError("Memory content cannot be empty.")
+    if verification_status not in {"verified", "unverified", "assumption", "plan"}:
+        raise ValueError("Invalid memory verification status.")
+    if not 0 <= confidence <= 1:
+        raise ValueError("Memory confidence must be between 0 and 1.")
     with get_connection() as connection:
         cursor = connection.execute(
-            "INSERT INTO memories (content, category, source) VALUES (?, ?, ?)",
-            (clean_content, category, source),
+            """INSERT INTO memories
+               (content, category, source, verification_status, confidence, source_uri)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (clean_content, category, source, verification_status, confidence, source_uri),
         )
         row = connection.execute("SELECT * FROM memories WHERE id = ?", (cursor.lastrowid,)).fetchone()
         memory = dict(row)
-    record_activity("memory_saved", "A memory was saved to Agent-0001's persistent memory.", {"memory_id": memory["id"], "category": category})
+    record_activity("memory_saved", "A memory was saved to Agent-0001's persistent memory.", {
+        "memory_id": memory["id"], "category": category,
+        "verification_status": verification_status, "confidence": confidence,
+    })
     return memory
 
 
