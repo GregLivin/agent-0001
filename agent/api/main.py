@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from agent.config import settings
+from agent.product_features import router as product_features_router, initialize_product_features
 from agent.auth import COOKIE_NAME, password_matches, make_session, valid_session
 from agent.database import initialize_database, get_connection
 from agent.tasks import list_tasks, get_task, create_task, update_task_status
@@ -36,6 +37,7 @@ from agent.scheduler import (
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     initialize_database()
+    initialize_product_features()
     initialize_scheduler()
     start_scheduler()
     try:
@@ -50,6 +52,7 @@ app = FastAPI(
     version="0.2.0",
     lifespan=lifespan,
 )
+app.include_router(product_features_router)
 
 # Development origins only. Add trusted production origins only after authentication is implemented.
 app.add_middleware(
