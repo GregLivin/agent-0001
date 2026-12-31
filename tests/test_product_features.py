@@ -77,3 +77,32 @@ def test_finance_records_are_simulation_only(tmp_path, monkeypatch):
     portfolio = get_simulated_portfolio()
     assert portfolio["transactions"][0]["symbol"] == "TEST"
     assert portfolio["portfolio"]["cash_balance"] == "9970.00"
+
+
+def test_simulated_sale_requires_existing_position(tmp_path, monkeypatch):
+    from fastapi import HTTPException
+    import pytest
+
+    initialize_test_database(tmp_path, monkeypatch)
+    with pytest.raises(HTTPException) as error:
+        post_simulated_transaction(SimulatedTransactionCreate(
+            symbol="MISSING",
+            transaction_type="sell",
+            quantity=Decimal("1"),
+            unit_price=Decimal("20"),
+        ))
+    assert error.value.status_code == 409
+
+    post_simulated_transaction(SimulatedTransactionCreate(
+        symbol="TEST",
+        transaction_type="buy",
+        quantity=Decimal("2"),
+        unit_price=Decimal("15"),
+    ))
+    sold = post_simulated_transaction(SimulatedTransactionCreate(
+        symbol="TEST",
+        transaction_type="sell",
+        quantity=Decimal("1"),
+        unit_price=Decimal("20"),
+    ))
+    assert sold["portfolio_cash_balance"] == "9985.00"
