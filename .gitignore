@@ -7,6 +7,7 @@ venv/
 .mypy_cache/
 
 # Secrets and local state
+secrets/gmail-oauth-client.json
 .env
 data/*.db
 data/*.sqlite*

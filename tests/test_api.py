@@ -263,11 +263,7 @@ def test_global_pause_fails_closed_when_setting_is_missing(client):
 
 
 def test_emergency_stop_latches_and_requires_explicit_clear(client):
-    from agent.scheduler import (
-        clear_emergency_stop,
-        is_emergency_stopped,
-        is_globally_paused,
-    )
+    from agent.scheduler import is_emergency_stopped, is_globally_paused
 
     initial = client.get("/api/scheduler/status").json()
     assert initial["emergency_stopped"] is False
@@ -282,7 +278,10 @@ def test_emergency_stop_latches_and_requires_explicit_clear(client):
     assert blocked.status_code == 409
     assert is_globally_paused() is True
 
-    clear_emergency_stop()
+    cleared = client.post("/api/scheduler/clear-emergency-stop")
+    assert cleared.status_code == 200
+    assert cleared.json()["emergency_stopped"] is False
+    assert cleared.json()["globally_paused"] is True
     assert is_emergency_stopped() is False
     assert is_globally_paused() is True
 
@@ -412,6 +411,8 @@ def test_api_requires_founder_session(client):
     client.cookies.delete("agent_founder_session")
     response = client.get("/api/tasks")
     assert response.status_code == 401
+    clear_stop = client.post("/api/scheduler/clear-emergency-stop")
+    assert clear_stop.status_code == 401
 
 
 def test_founder_login_rejects_wrong_password(client):
@@ -629,3 +630,44 @@ def test_opted_in_sms_approval_is_recorded_but_not_sent(client):
     assert decision.status_code == 200
     assert decision.json()["status"] == "approved_awaiting_provider"
     assert decision.json()["delivery"] == "NOT_SENT"
+
+
+def test_gmail_integration_is_disconnected_and_delivery_disabled_by_default(client):
+    response = client.get("/api/integrations/gmail/status")
+    assert response.status_code == 200
+    status = response.json()
+    assert status["connected"] is False
+    assert status["delivery_enabled"] is False
+
+
+def test_gmail_routes_require_founder_session(client):
+    client.cookies.delete("agent_founder_session")
+    assert client.get("/api/integrations/gmail/status").status_code == 401
+    assert client.get("/api/integrations/gmail/messages").status_code == 401
+    assert client.post("/api/integrations/gmail/connect").status_code == 401
+
+
+def test_gmail_label_action_rejects_unapproved_actions(client):
+    response = client.post(
+        "/api/integrations/gmail/messages/example-id/action",
+        json={"action": "delete"},
+    )
+    assert response.status_code == 422
+
+
+def test_gmail_test_sender_rejects_account_mismatch_before_network_call(client, monkeypatch):
+    from agent.gmail_integration import initialize_gmail_schema
+    from agent.database import get_connection
+
+    monkeypatch.setattr(settings, "gmail_founder_email", "founder@example.com")
+    initialize_gmail_schema()
+    with get_connection() as connection:
+        connection.execute(
+            "UPDATE gmail_integration SET connected_email = ? WHERE id = 1",
+            ("different@example.com",),
+        )
+    response = client.post(
+        "/api/integrations/gmail/send-founder-test",
+        json={"subject": "Test", "body": "Test only"},
+    )
+    assert response.status_code == 403

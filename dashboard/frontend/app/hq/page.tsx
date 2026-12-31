@@ -162,7 +162,7 @@ export default function BuddyHQPage() {
     <main className="hq-page">
       <header className="hq-header">
         <div><p className="eyebrow">AGENT-0001 · LOCAL OPERATIONS</p><h1>Buddy HQ</h1><p>Departments, knowledge, achievements, simulated finance, reports, and internal messages.</p></div>
-        <div className="hq-header-actions"><Link href="/">Command Center</Link><button onClick={() => void refresh()} disabled={busy}>Refresh</button></div>
+        <div className="hq-header-actions"><Link href="/">Command Center</Link><Link href="/gmail">Gmail Inbox</Link><button onClick={() => void refresh()} disabled={busy}>Refresh</button></div>
       </header>
       {error && <div className="hq-error" role="alert">{error}</div>}
       <nav className="hq-tabs" aria-label="Buddy HQ sections">

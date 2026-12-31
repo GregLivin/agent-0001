@@ -1,4 +1,4 @@
-﻿from pathlib import Path
+from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -50,6 +50,11 @@ class Settings(BaseSettings):
             "prod",
             "staging",
         }
+
+    # Gmail integration remains disconnected until the founder configures OAuth locally.
+    gmail_oauth_client_file: str = "secrets/gmail-oauth-client.json"
+    gmail_oauth_redirect_uri: str = "http://127.0.0.1:8000/api/integrations/gmail/callback"
+    gmail_founder_email: str = ""
 
     @property
     def database_path(self) -> Path:

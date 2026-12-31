@@ -20,6 +20,7 @@ from agent.auth import COOKIE_NAME, LoginRateLimiter, password_matches, make_ses
 from agent.database import initialize_database, get_connection
 from agent.tasks import list_tasks, get_task, create_task, update_task_status
 from agent.activity import record_activity
+from agent.gmail_integration import router as gmail_router, initialize_gmail_schema
 from agent.identity.service import load_profile
 from agent.memory.service import create_memory, list_memories, deactivate_memory
 from agent.contacts import list_contacts, get_contact, create_contact, update_contact, delete_contact
@@ -44,6 +45,7 @@ from agent.scheduler import (
     unregister_active_manual_task,
     set_global_pause,
     trigger_emergency_stop,
+    clear_emergency_stop,
 )
 
 @asynccontextmanager
@@ -53,6 +55,7 @@ async def lifespan(app: FastAPI):
     initialize_product_features()
     initialize_sports_intelligence()
     initialize_model_lab()
+    initialize_gmail_schema()
     initialize_scheduler()
     start_scheduler()
     try:
@@ -75,6 +78,7 @@ app.include_router(calendar_messaging_router)
 app.include_router(market_data_router)
 app.include_router(sports_intelligence_router)
 app.include_router(model_development_router)
+app.include_router(gmail_router)
 
 # Development origins only. Add trusted production origins only after authentication is implemented.
 app.add_middleware(
@@ -224,6 +228,7 @@ PUBLIC_HTTP_PATHS = {
     "/api/auth/login",
     "/api/auth/logout",
     "/api/auth/session",
+    "/api/integrations/gmail/callback",
 }
 
 
@@ -440,6 +445,20 @@ async def emergency_stop_all_missions() -> dict[str, Any]:
         "globally_paused": True,
     })
     return status
+
+
+@app.post("/api/scheduler/clear-emergency-stop")
+async def clear_scheduler_emergency_stop() -> dict[str, Any]:
+    # The emergency latch can only be cleared by an authenticated founder.
+    # Clearing it deliberately does NOT resume missions; global pause remains on.
+    result = clear_emergency_stop()
+    status = scheduler_status()
+    await hub.publish({
+        "type": "scheduler_emergency_stop_cleared",
+        "emergency_stopped": False,
+        "globally_paused": True,
+    })
+    return {**status, **result}
 
 
 @app.post("/api/scheduler/resume-all")
