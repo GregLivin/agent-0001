@@ -1,9 +1,11 @@
 ﻿"use client";
 
+import { apiFetch } from "../lib/api";
+
 import { useEffect, useState, type FormEvent } from "react";
 
 const API =
-  process.env.NEXT_PUBLIC_AGENT_API_URL ?? "http://127.0.0.1:8000";
+  process.env.NEXT_PUBLIC_AGENT_API_URL ?? "http://localhost:8000";
 
 type ContactMethod = {
   id?: number;
@@ -47,7 +49,7 @@ export default function ContactDirectory() {
 
   async function loadContacts(query = search) {
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         `${API}/api/contacts?q=${encodeURIComponent(query)}`
       );
       if (!response.ok) throw new Error("Could not load contacts");
@@ -129,7 +131,7 @@ export default function ContactDirectory() {
     setError("");
 
     try {
-      const response = await fetch(
+      const response = await apiFetch(
         editing
           ? `${API}/api/contacts/${editing}`
           : `${API}/api/contacts`,
@@ -165,7 +167,7 @@ export default function ContactDirectory() {
     if (!window.confirm("Delete this contact permanently?")) return;
 
     try {
-      const response = await fetch(`${API}/api/contacts/${id}`, {
+      const response = await apiFetch(`${API}/api/contacts/${id}`, {
         method: "DELETE",
       });
 

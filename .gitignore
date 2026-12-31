@@ -37,3 +37,16 @@ logs/
 *.db
 *.pem
 *.key
+
+# Temporary development backups and patch utilities
+project-backups/
+*.bak
+*.backup*
+*.before-*
+apply_approval_phase.py
+fix_auth_patch.py
+patch_auth_stage1.py
+patch_emergency_stop.py
+patch_frontend_api.py
+repair_approval_patch.py
+verify_approval_database.py

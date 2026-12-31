@@ -1,4 +1,6 @@
-﻿"use client";
+"use client";
+
+import { apiFetch } from "./lib/api";
 
 import dynamic from "next/dynamic";
 import { useEffect, useState, type FormEvent } from "react";
@@ -51,7 +53,7 @@ type Health = {
 };
 
 const API =
-  process.env.NEXT_PUBLIC_AGENT_API_URL ?? "http://127.0.0.1:8000";
+  process.env.NEXT_PUBLIC_AGENT_API_URL ?? "http://localhost:8000";
 
 export default function DashboardPage() {
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -66,9 +68,9 @@ export default function DashboardPage() {
     try {
       const [healthResponse, taskResponse, activityResponse] =
         await Promise.all([
-          fetch(`${API}/health`, { cache: "no-store" }),
-          fetch(`${API}/api/tasks`, { cache: "no-store" }),
-          fetch(`${API}/api/activity?limit=12`, { cache: "no-store" }),
+          apiFetch(`${API}/health`, { cache: "no-store" }),
+          apiFetch(`${API}/api/tasks`, { cache: "no-store" }),
+          apiFetch(`${API}/api/activity?limit=12`, { cache: "no-store" }),
         ]);
 
       if (
@@ -116,7 +118,7 @@ export default function DashboardPage() {
     if (!cleanTitle || !online) return;
 
     try {
-      const response = await fetch(`${API}/api/tasks`, {
+      const response = await apiFetch(`${API}/api/tasks`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title: cleanTitle }),
@@ -147,6 +149,130 @@ export default function DashboardPage() {
 
   return (
     <main className="command-shell">
+      {/* BUDDY HQ SIDEBAR */}
+      <aside className="buddy-sidebar">
+        <div className="buddy-sidebar-brand">
+          <div className="buddy-sidebar-logo"><Bot size={25} /></div>
+          <div>
+            <strong>BUDDY HQ</strong>
+            <span>AGENT-0001 CONTROL</span>
+          </div>
+        </div>
+
+        <div className="buddy-sidebar-founder">
+          <span className="buddy-founder-indicator" />
+          FOUNDER WORKSPACE
+        </div>
+
+        <nav className="buddy-sidebar-nav" aria-label="Buddy HQ navigation">
+          <div className="buddy-nav-group">
+            <span className="buddy-nav-heading">COMMAND</span>
+            <a className="buddy-nav-item active" href="#overview">
+              <Activity size={17} /><span>Command Center</span>
+            </a>
+            <a className="buddy-nav-item" href="#operations">
+              <Zap size={17} /><span>Live Operations</span>
+            </a>
+            <a className="buddy-nav-item" href="#tasks">
+              <ClipboardList size={17} /><span>Task Manager</span>
+            </a>
+            <a className="buddy-nav-item" href="#overview">
+              <Clock3 size={17} /><span>Schedule</span>
+              <small>PLANNED</small>
+            </a>
+          </div>
+
+          <div className="buddy-nav-group">
+            <span className="buddy-nav-heading">INTELLIGENCE</span>
+            <div className="buddy-nav-item is-planned">
+              <Brain size={17} /><span>Memory & Knowledge</span><small>PLANNED</small>
+            </div>
+            <div className="buddy-nav-item is-planned">
+              <Activity size={17} /><span>Research</span><small>PLANNED</small>
+            </div>
+            <div className="buddy-nav-item is-planned">
+              <Zap size={17} /><span>Ideas & Discoveries</span><small>PLANNED</small>
+            </div>
+          </div>
+
+          <div className="buddy-nav-group">
+            <span className="buddy-nav-heading">BUSINESS & FINANCE</span>
+            <div className="buddy-nav-item is-planned">
+              <ClipboardList size={17} /><span>Business Operations</span><small>PLANNED</small>
+            </div>
+            <div className="buddy-nav-item is-planned">
+              <Brain size={17} /><span>Finance & Markets</span><small>PLANNED</small>
+            </div>
+            <div className="buddy-nav-item is-planned">
+              <Activity size={17} /><span>Revenue & Performance</span><small>PLANNED</small>
+            </div>
+            <a className="buddy-nav-item" href="#orders">
+              <ClipboardList size={17} /><span>Order for a Friend</span>
+            </a>
+          </div>
+
+          <div className="buddy-nav-group">
+            <span className="buddy-nav-heading">COMMUNICATION</span>
+            <a className="buddy-nav-item" href="#messenger">
+              <MessageSquare size={17} /><span>Messenger</span>
+            </a>
+            <a className="buddy-nav-item" href="#contacts">
+              <CircleDot size={17} /><span>Contact Directory</span>
+            </a>
+            <div className="buddy-nav-item is-planned">
+              <Bot size={17} /><span>People & Relationships</span><small>PLANNED</small>
+            </div>
+          </div>
+
+          <div className="buddy-nav-group">
+            <span className="buddy-nav-heading">ENGINEERING</span>
+            <div className="buddy-nav-item is-planned">
+              <Bot size={17} /><span>Robotics</span><small>PLANNED</small>
+            </div>
+            <div className="buddy-nav-item is-planned">
+              <ClipboardList size={17} /><span>Software Development</span><small>PLANNED</small>
+            </div>
+            <div className="buddy-nav-item is-planned">
+              <Brain size={17} /><span>AI Laboratory</span><small>PLANNED</small>
+            </div>
+            <div className="buddy-nav-item is-planned">
+              <Zap size={17} /><span>Inventions & Prototypes</span><small>PLANNED</small>
+            </div>
+          </div>
+
+          <div className="buddy-nav-group">
+            <span className="buddy-nav-heading">ENVIRONMENT</span>
+            <a className="buddy-nav-item" href="#residence">
+              <Home size={17} /><span>Residence</span>
+            </a>
+            <div className="buddy-nav-item is-planned">
+              <Activity size={17} /><span>World & Exploration</span><small>PLANNED</small>
+            </div>
+          </div>
+
+          <div className="buddy-nav-group">
+            <span className="buddy-nav-heading">ADMINISTRATION</span>
+            <a className="buddy-nav-item" href="#security">
+              <ShieldCheck size={17} /><span>Security & Safeguards</span>
+            </a>
+            <div className="buddy-nav-item is-planned">
+              <ClipboardList size={17} /><span>Maintenance</span><small>PLANNED</small>
+            </div>
+            <div className="buddy-nav-item is-planned">
+              <Clock3 size={17} /><span>System Change Log</span><small>PLANNED</small>
+            </div>
+            <div className="buddy-nav-item is-planned">
+              <Brain size={17} /><span>Identity & Settings</span><small>PLANNED</small>
+            </div>
+          </div>
+        </nav>
+
+        <div className="buddy-sidebar-footer">
+          <span className="buddy-sidebar-footer-dot" />
+          LOCAL-FIRST · FOUNDER CONTROLLED
+        </div>
+      </aside>
+
 
       {/* GLOBAL HEADER */}
 
@@ -162,23 +288,10 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <nav className="command-nav">
-          <a className="active" href="#overview">
-            <Activity size={15} /> Overview
-          </a>
-          <a href="#residence">
-            <Home size={15} /> Residence
-          </a>
-          <a href="#tasks">
-            <ClipboardList size={15} /> Tasks
-          </a>
-          <a href="#messenger">
-            <MessageSquare size={15} /> Messenger
-          </a>
-          <a href="#security">
-            <ShieldCheck size={15} /> Security
-          </a>
-        </nav>
+        <div className="command-header-context">
+          <span className="command-header-context-mark" />
+          BUDDY HQ <span>/</span> COMMAND CENTER
+        </div>
 
         <div className="command-connection">
           <span className={online ? "connection-light online" : "connection-light"} />

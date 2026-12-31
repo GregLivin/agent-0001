@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     llm_api_key: str = ""
     llm_timeout_seconds: float = 60.0
     llm_temperature: float = 0.3
+    founder_password_salt: str = ""
+    founder_password_hash: str = ""
+    founder_session_secret: str = ""
+    founder_session_ttl_seconds: int = 43200
 
     @property
     def database_path(self) -> Path:

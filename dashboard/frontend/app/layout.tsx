@@ -1,5 +1,7 @@
-﻿import type { Metadata, Viewport } from "next";
+﻿
+import type { Metadata, Viewport } from "next";
 import { ServiceWorkerRegister } from "./service-worker-register";
+import FounderAuthGate from "./components/FounderAuthGate";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -31,7 +33,7 @@ export default function RootLayout({
     <html lang="en">
       <body>
         <ServiceWorkerRegister />
-        {children}
+        <FounderAuthGate>{children}</FounderAuthGate>
       </body>
     </html>
   );

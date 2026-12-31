@@ -14,6 +14,7 @@ def _add_missing_columns(connection: sqlite3.Connection, table: str, columns: di
 
 
 def initialize_database() -> None:
+    from agent.approval_schema import initialize_approval_schema
     settings.agent_data_dir.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(settings.database_path) as connection:
         connection.execute("PRAGMA foreign_keys = ON")
@@ -110,6 +111,7 @@ def initialize_database() -> None:
 
         connection.execute("CREATE INDEX IF NOT EXISTS idx_contacts_name ON contacts(name)")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_contact_methods_contact ON contact_methods(contact_id)")
+        initialize_approval_schema(connection)
 
         connection.commit()
 

@@ -1,10 +1,12 @@
 
 "use client";
 
+import { apiFetch } from "../../lib/api";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const API =
-  process.env.NEXT_PUBLIC_AGENT_API_URL ?? "http://127.0.0.1:8000";
+  process.env.NEXT_PUBLIC_AGENT_API_URL ?? "http://localhost:8000";
 
 type Conversation = {
   id: number;
@@ -58,7 +60,7 @@ export default function AgentChat() {
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   const loadMessages = useCallback(async (id: number) => {
-    const response = await fetch(
+    const response = await apiFetch(
       `${API}/api/conversations/${id}/messages?limit=100`
     );
 
@@ -75,7 +77,7 @@ export default function AgentChat() {
     setError("");
 
     try {
-      const response = await fetch(`${API}/api/conversations?limit=50`);
+      const response = await apiFetch(`${API}/api/conversations?limit=50`);
 
       if (!response.ok) {
         throw new Error("Could not load conversation history.");
@@ -157,7 +159,7 @@ export default function AgentChat() {
     setMessages((previous) => [...previous, temporaryMessage]);
 
     try {
-      const response = await fetch(`${API}/api/chat`, {
+      const response = await apiFetch(`${API}/api/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -188,7 +190,7 @@ export default function AgentChat() {
         await loadMessages(newId);
       }
 
-      const historyResponse = await fetch(`${API}/api/conversations?limit=50`);
+      const historyResponse = await apiFetch(`${API}/api/conversations?limit=50`);
       if (historyResponse.ok) {
         const history = await historyResponse.json();
         const items: Conversation[] = Array.isArray(history)
