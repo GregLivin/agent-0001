@@ -113,6 +113,16 @@ def initialize_product_features() -> None:
         );
         CREATE INDEX IF NOT EXISTS idx_sim_transactions
             ON simulated_transactions(portfolio_id, id DESC);
+        CREATE TABLE IF NOT EXISTS simulated_positions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            portfolio_id INTEGER NOT NULL,
+            symbol TEXT NOT NULL,
+            quantity TEXT NOT NULL,
+            average_cost TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            UNIQUE(portfolio_id, symbol),
+            FOREIGN KEY(portfolio_id) REFERENCES simulated_portfolios(id)
+        );
         CREATE TABLE IF NOT EXISTS research_reports (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             department_slug TEXT NOT NULL,
@@ -386,6 +396,39 @@ def post_simulated_transaction(payload: SimulatedTransactionCreate) -> dict[str,
             balance-=total
         else:
             balance+=total
+
+        if payload.transaction_type == "buy":
+            position = db.execute(
+                "SELECT * FROM simulated_positions WHERE portfolio_id=? AND symbol=?",
+                (portfolio["id"], symbol),
+            ).fetchone()
+            old_quantity = Decimal(position["quantity"]) if position else Decimal("0")
+            old_cost = Decimal(position["average_cost"]) if position else Decimal("0")
+            new_quantity = old_quantity + payload.quantity
+            average_cost = ((old_quantity * old_cost + total) / new_quantity).quantize(Decimal("0.00000001"))
+            db.execute(
+                """INSERT INTO simulated_positions(portfolio_id,symbol,quantity,average_cost,updated_at)
+                   VALUES(?,?,?,?,?)
+                   ON CONFLICT(portfolio_id,symbol) DO UPDATE SET
+                     quantity=excluded.quantity,average_cost=excluded.average_cost,updated_at=excluded.updated_at""",
+                (portfolio["id"],symbol,str(new_quantity),str(average_cost),now),
+            )
+        elif payload.transaction_type == "sell":
+            position = db.execute(
+                "SELECT * FROM simulated_positions WHERE portfolio_id=? AND symbol=?",
+                (portfolio["id"], symbol),
+            ).fetchone()
+            if position is None or Decimal(position["quantity"]) < payload.quantity:
+                raise HTTPException(409,"Insufficient simulated position quantity")
+            remaining = Decimal(position["quantity"]) - payload.quantity
+            if remaining == 0:
+                db.execute("DELETE FROM simulated_positions WHERE id=?", (position["id"],))
+            else:
+                db.execute(
+                    "UPDATE simulated_positions SET quantity=?,updated_at=? WHERE id=?",
+                    (str(remaining),now,position["id"]),
+                )
+
         db.execute("UPDATE simulated_portfolios SET cash_balance=?,updated_at=? WHERE id=?",
                    (str(balance.quantize(Decimal("0.01"))),now,portfolio["id"]))
         cur=db.execute(
@@ -479,7 +522,7 @@ def get_mission_schedules() -> list[dict[str, Any]]:
 
 @router.post("/mission-schedules", status_code=201)
 def post_mission_schedule(payload: ScheduleDefinitionCreate) -> dict[str, Any]:
-    """Store a schedule definition disabled until separately approved and wired to a scheduler."""
+    """Store a schedule definition disabled until the founder approves it."""
     now=_now()
     with get_connection() as db:
         if db.execute("SELECT 1 FROM departments WHERE slug=?",(payload.department_slug,)).fetchone() is None:
