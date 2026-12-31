@@ -77,6 +77,13 @@ def initialize_database() -> None:
         connection.execute("CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id, id)")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_memories_active ON memories(is_active, id)")
 
+        _add_missing_columns(connection, "memories", {
+            "verification_status": "TEXT NOT NULL DEFAULT 'unverified'",
+            "confidence": "REAL NOT NULL DEFAULT 0.5",
+            "source_uri": "TEXT NOT NULL DEFAULT ''",
+        })
+        connection.execute("CREATE INDEX IF NOT EXISTS idx_memories_verification ON memories(verification_status, id DESC)")
+
         connection.execute("""
             CREATE TABLE IF NOT EXISTS contacts (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
