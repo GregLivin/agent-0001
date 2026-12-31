@@ -141,6 +141,22 @@ export default function BuddyHQPage() {
     finally { setBusy(false); }
   }
 
+  async function setScheduleApproval(id: number, enabled: boolean) {
+    setBusy(true); setError("");
+    try {
+      const response = await apiFetch(`${API}/api/mission-schedules/${id}/approval`, {
+        method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ enabled }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.detail ?? "Schedule approval failed.");
+      }
+      await refresh();
+    } catch (err) { setError(err instanceof Error ? err.message : "Schedule update failed."); }
+    finally { setBusy(false); }
+  }
+
   return (
     <main className="hq-page">
       <header className="hq-header">
@@ -168,7 +184,7 @@ export default function BuddyHQPage() {
 
       {tab === "Inbox" && <section className="hq-section"><h2>Founder inbox</h2><form className="hq-form" onSubmit={createMessage}><label>Subject<input required value={messageSubject} onChange={(e) => setMessageSubject(e.target.value)} /></label><label>Message<textarea required rows={4} value={messageBody} onChange={(e) => setMessageBody(e.target.value)} /></label><button disabled={busy}>Save internal message</button></form><div className="hq-list">{inbox.map((m) => <article className="hq-card" key={m.id}><div className="hq-row"><h3>{m.subject}</h3><span className="hq-status">{m.read_at ? "read" : "unread"}</span></div><p>{m.body}</p><small>{m.sender} · {new Date(m.created_at).toLocaleString()}</small>{!m.read_at && <button onClick={() => void markRead(m.id)} disabled={busy}>Mark read</button>}</article>)}</div></section>}
 
-      {tab === "Schedules" && <section className="hq-section"><h2>Recurring mission definitions</h2><p className="hq-warning">Schedules are stored as disabled proposals. They do not run until the scheduling engine, founder approval, and runtime verification are implemented.</p><div className="hq-list">{schedules.map((s, index) => <article className="hq-card" key={String(s.id ?? index)}><h3>{String(s.name)}</h3><p>{String(s.mission_title)} · {String(s.timezone)}</p><span className="hq-status">disabled · awaiting approval</span></article>)}</div><p className="hq-muted">Required schedules include weekday 6:00 AM Houston property reports, daily job-search preparation, daily market research for a simulated portfolio, daily business and AI/robotics innovation work, and sports intelligence reporting.</p></section>}
+      {tab === "Schedules" && <section className="hq-section"><h2>Recurring mission definitions</h2><p className="hq-warning">Schedules are stored as disabled proposals. They do not run until the scheduling engine, founder approval, and runtime verification are implemented.</p><div className="hq-list">{schedules.map((s, index) => <article className="hq-card" key={String(s.id ?? index)}><h3>{String(s.name)}</h3><p>{String(s.mission_title)} · {String(s.timezone)}</p><span className="hq-status">{s.enabled && s.founder_approved ? "approved · enabled" : "disabled · awaiting approval"}</span><p><small>Schedule: {JSON.stringify(s.schedule)}</small></p><button disabled={busy} onClick={() => void setScheduleApproval(Number(s.id), !(Boolean(s.enabled) && Boolean(s.founder_approved)))}>{s.enabled && s.founder_approved ? "Disable schedule" : "Approve & enable schedule"}</button></article>)}</div><p className="hq-muted">Required schedules include weekday 6:00 AM Houston property reports, daily job-search preparation, daily market research for a simulated portfolio, daily business and AI/robotics innovation work, and sports intelligence reporting.</p></section>}
 
       {tab === "System Log" && <section className="hq-section"><h2>System change log</h2><p className="hq-muted">A persistent record of recorded system changes. This is not a substitute for operating-system or security telemetry.</p><div className="hq-list">{changeLog.map((entry, index) => <article className="hq-card" key={String(entry.id ?? index)}><div className="hq-row"><strong>{String(entry.change_type ?? "Change")}</strong><span className="hq-status">{String(entry.actor ?? "unknown")}</span></div><p>{String(entry.description ?? "")}</p><small>{String(entry.created_at ?? "")}</small></article>)}</div></section>}
     </main>
