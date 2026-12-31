@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { apiFetch } from "./lib/api";
 
@@ -187,6 +187,7 @@ export default function DashboardPage() {
             <a className="buddy-nav-item" href="/hq">
               <Brain size={17} /><span>Buddy HQ Modules</span>
             </a>
+            <a className="buddy-nav-item" href="/sports"><span>NBA Sports Intelligence</span></a>
             <div className="buddy-nav-item is-planned">
               <Activity size={17} /><span>Research</span><small>PLANNED</small>
             </div>
@@ -269,7 +270,7 @@ export default function DashboardPage() {
 
         <div className="buddy-sidebar-footer">
           <span className="buddy-sidebar-footer-dot" />
-          LOCAL-FIRST · FOUNDER CONTROLLED
+          LOCAL-FIRST Â· FOUNDER CONTROLLED
         </div>
       </aside>
 
@@ -340,19 +341,19 @@ export default function DashboardPage() {
             <div className="financial-grid">
               <div>
                 <span>Profit / Loss</span>
-                <strong>—</strong>
+                <strong>â€”</strong>
               </div>
               <div>
                 <span>Daily rate</span>
-                <strong>—</strong>
+                <strong>â€”</strong>
               </div>
               <div>
                 <span>Creation date</span>
-                <strong>—</strong>
+                <strong>â€”</strong>
               </div>
               <div>
                 <span>Days running</span>
-                <strong>—</strong>
+                <strong>â€”</strong>
               </div>
             </div>
 
@@ -384,12 +385,12 @@ export default function DashboardPage() {
 
             <div className="operation-row">
               <span><Wifi size={15} /> Model configured</span>
-              <strong>{health?.model_configured ? "YES" : "—"}</strong>
+              <strong>{health?.model_configured ? "YES" : "â€”"}</strong>
             </div>
 
             <div className="operation-row">
               <span><Bot size={15} /> Runtime version</span>
-              <strong>{health?.runtime_version ?? "—"}</strong>
+              <strong>{health?.runtime_version ?? "â€”"}</strong>
             </div>
           </section>
 
@@ -418,7 +419,7 @@ export default function DashboardPage() {
                   <div>
                     <strong>{task.title}</strong>
                     <small>
-                      {task.status.replaceAll("_", " ")} · {task.priority}
+                      {task.status.replaceAll("_", " ")} Â· {task.priority}
                     </small>
                   </div>
                 </div>
@@ -490,7 +491,7 @@ export default function DashboardPage() {
           </section>
 
           <footer className="system-footer">
-            LOCAL-FIRST · FOUNDER CONTROLLED
+            LOCAL-FIRST Â· FOUNDER CONTROLLED
             <br />
             Last refresh: {lastUpdated || "Waiting for connection"}
           </footer>
@@ -502,9 +503,9 @@ export default function DashboardPage() {
 
           <div className="world-heading">
             <div>
-              <p className="eyebrow">AGENT-0001 · PRIVATE ENVIRONMENT</p>
+              <p className="eyebrow">AGENT-0001 Â· PRIVATE ENVIRONMENT</p>
               <h2><Home size={22} /> Residence</h2>
-              <p>Luxury beachfront penthouse · Interactive 3D environment</p>
+              <p>Luxury beachfront penthouse Â· Interactive 3D environment</p>
             </div>
 
             <div className="world-live">
@@ -520,12 +521,12 @@ export default function DashboardPage() {
           <div className="world-bottom">
             <div>
               <strong>AGENT-0001 RESIDENCE</strong>
-              <span>Two floors · Garage · Oceanfront terrace</span>
+              <span>Two floors Â· Garage Â· Oceanfront terrace</span>
             </div>
             <div className="world-controls">
-              <span>WASD · MOVE</span>
-              <span>SHIFT · RUN</span>
-              <span>MOUSE · LOOK</span>
+              <span>WASD Â· MOVE</span>
+              <span>SHIFT Â· RUN</span>
+              <span>MOUSE Â· LOOK</span>
             </div>
           </div>
 

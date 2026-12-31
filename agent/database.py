@@ -1,4 +1,5 @@
 """SQLite persistence with additive migrations for existing installations."""
+import re
 import sqlite3
 from contextlib import contextmanager
 from typing import Iterator
@@ -11,6 +12,77 @@ def _add_missing_columns(connection: sqlite3.Connection, table: str, columns: di
     for name, definition in columns.items():
         if name not in existing:
             connection.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+
+
+
+def _migrate_tasks_paused_status(connection: sqlite3.Connection) -> None:
+    """Rebuild the tasks table when its CHECK constraint predates paused."""
+    row = connection.execute(
+        "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'tasks'"
+    ).fetchone()
+    if not row or not row[0]:
+        return
+
+    schema = row[0]
+    old_check = "CHECK(status IN ('pending', 'in_progress', 'completed', 'failed'))"
+    new_check = "CHECK(status IN ('pending', 'in_progress', 'paused', 'completed', 'failed'))"
+
+    normalized_schema = " ".join(schema.split()).lower()
+    normalized_old_check = " ".join(old_check.split()).lower()
+    normalized_new_check = " ".join(new_check.split()).lower()
+
+    if normalized_new_check in normalized_schema:
+        return
+
+    # Older additive-migration databases may have no status CHECK at all.
+    # In that case, preserve the existing table and its status definition.
+    has_status_check = re.search(
+        r"CHECK\s*\(\s*status\b",
+        schema,
+        flags=re.IGNORECASE,
+    )
+    if not has_status_check:
+        return
+
+    if normalized_old_check not in normalized_schema:
+        raise RuntimeError(
+            "The tasks table has an unexpected status constraint; "
+            "refusing to alter it automatically."
+        )
+    if "CREATE TABLE tasks" not in schema:
+        raise RuntimeError("Unexpected tasks table definition; migration stopped.")
+
+    saved_objects = connection.execute(
+        """
+        SELECT sql FROM sqlite_master
+        WHERE tbl_name = 'tasks'
+          AND type IN ('index', 'trigger')
+          AND sql IS NOT NULL
+        """
+    ).fetchall()
+
+    columns = [
+        row[1] for row in connection.execute("PRAGMA table_info(tasks)").fetchall()
+    ]
+    if not columns:
+        raise RuntimeError("Could not read tasks table columns; migration stopped.")
+
+    connection.execute("DROP TABLE IF EXISTS tasks_new")
+    new_schema = schema.replace("CREATE TABLE tasks", "CREATE TABLE tasks_new", 1)
+    new_schema = new_schema.replace(old_check, new_check, 1)
+    connection.execute(new_schema)
+
+    column_sql = ", ".join(f'"{name}"' for name in columns)
+    connection.execute(
+        f"INSERT INTO tasks_new ({column_sql}) "
+        f"SELECT {column_sql} FROM tasks"
+    )
+
+    connection.execute("DROP TABLE tasks")
+    connection.execute("ALTER TABLE tasks_new RENAME TO tasks")
+
+    for saved in saved_objects:
+        connection.execute(saved[0])
 
 
 def initialize_database() -> None:
@@ -36,6 +108,7 @@ def initialize_database() -> None:
             "started_at": "TEXT",
             "completed_at": "TEXT",
         })
+        _migrate_tasks_paused_status(connection)
         connection.execute("""
             CREATE TABLE IF NOT EXISTS activity (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,

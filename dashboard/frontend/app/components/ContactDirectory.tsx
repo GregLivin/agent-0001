@@ -1,8 +1,8 @@
-﻿"use client";
+"use client";
 
 import { apiFetch } from "../lib/api";
 
-import { useEffect, useState, type FormEvent } from "react";
+import {useEffect, useState, type FormEvent, useCallback} from "react";
 
 const API =
   process.env.NEXT_PUBLIC_AGENT_API_URL ?? "http://localhost:8000";
@@ -47,7 +47,7 @@ export default function ContactDirectory() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  async function loadContacts(query = search) {
+  const loadContacts = useCallback(async (query = search) => {
     try {
       const response = await apiFetch(
         `${API}/api/contacts?q=${encodeURIComponent(query)}`
@@ -58,11 +58,11 @@ export default function ContactDirectory() {
     } catch {
       setError("Unable to load contacts. Check the Agent-0001 API.");
     }
-  }
+  }, [search]);
 
   useEffect(() => {
-    void loadContacts("");
-  }, []);
+    void loadContacts(search);
+  }, [loadContacts, search]);
 
   function openNew() {
     setEditing(null);
@@ -242,8 +242,7 @@ export default function ContactDirectory() {
         onChange={(event) => {
           const value = event.target.value;
           setSearch(value);
-          void loadContacts(value);
-        }}
+         }}
       />
 
       {showForm && (

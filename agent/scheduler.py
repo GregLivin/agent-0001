@@ -13,7 +13,20 @@ PROGRESS_REPORT_SECONDS = 7200
 
 _runner_task: asyncio.Task | None = None
 _active_mission_task: asyncio.Task | None = None
+_active_manual_tasks: dict[asyncio.Task, asyncio.AbstractEventLoop] = {}
 _current_mission_id: int | None = None
+
+
+def register_active_manual_task(task: asyncio.Task | None) -> None:
+    """Register a task together with the event loop that owns it."""
+    if task is not None:
+        _active_manual_tasks[task] = task.get_loop()
+
+
+def unregister_active_manual_task(task: asyncio.Task | None) -> None:
+    """Remove a completed or interrupted API task from tracking."""
+    if task is not None:
+        _active_manual_tasks.pop(task, None)
 
 
 def _now() -> datetime:
@@ -137,13 +150,40 @@ async def trigger_emergency_stop() -> dict[str, Any]:
         {"updated_at": updated_at},
     )
 
-    active = _active_mission_task
-    if active is not None and not active.done():
-        active.cancel()
-        try:
-            await active
-        except asyncio.CancelledError:
-            pass
+    # Cancel tasks on their owning loops. API requests and tests may run
+    # on different threads/event loops, so direct cross-loop task.cancel()
+    # is not thread-safe.
+    current = asyncio.current_task()
+    current_loop = asyncio.get_running_loop()
+
+    active_items = list(_active_manual_tasks.items())
+    if _active_mission_task is not None:
+        active_items.append(
+            (_active_mission_task, _active_mission_task.get_loop())
+        )
+
+    same_loop_tasks = []
+    seen = set()
+
+    for task, owning_loop in active_items:
+        if task is current or task in seen or task.done():
+            continue
+        seen.add(task)
+
+        if owning_loop is current_loop:
+            task.cancel()
+            same_loop_tasks.append(task)
+        elif not owning_loop.is_closed():
+            try:
+                owning_loop.call_soon_threadsafe(task.cancel)
+            except RuntimeError:
+                # The owning loop may have closed during shutdown.
+                pass
+
+    # Only await tasks owned by this event loop. Cross-loop tasks receive
+    # cancellation on their own loop and finish their own cleanup there.
+    if same_loop_tasks:
+        await asyncio.gather(*same_loop_tasks, return_exceptions=True)
 
     return {
         "emergency_stopped": True,

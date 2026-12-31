@@ -1,3 +1,8 @@
+import asyncio
+import ipaddress
+import json
+import re
+from datetime import datetime, timezone
 from typing import Any, Literal
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
@@ -7,17 +12,21 @@ from pydantic import BaseModel, Field
 
 from agent.config import settings
 from agent.product_features import router as product_features_router, initialize_product_features
-from agent.auth import COOKIE_NAME, password_matches, make_session, valid_session
+from agent.calendar_messaging import router as calendar_messaging_router, initialize_calendar_messaging
+from agent.market_data import router as market_data_router, get_market_quote
+from agent.sports_intelligence import router as sports_intelligence_router, initialize_sports_intelligence
+from agent.model_development import router as model_development_router, initialize_model_lab
+from agent.auth import COOKIE_NAME, LoginRateLimiter, password_matches, make_session, valid_session
 from agent.database import initialize_database, get_connection
 from agent.tasks import list_tasks, get_task, create_task, update_task_status
 from agent.activity import record_activity
 from agent.identity.service import load_profile
 from agent.memory.service import create_memory, list_memories, deactivate_memory
 from agent.contacts import list_contacts, get_contact, create_contact, update_contact, delete_contact
-from agent.model_provider import ModelProviderError, model_is_configured
+from agent.model_provider import ModelProviderError, model_is_configured, generate_completion
 from agent.runtime import (
     create_conversation, get_conversation, list_conversations, get_messages,
-    save_message, respond_to_conversation, execute_task_prompt,
+    save_message, respond_to_conversation, execute_task_prompt, build_system_prompt,
 )
 
 
@@ -30,6 +39,9 @@ from agent.scheduler import (
     set_mission_status,
     scheduler_status,
     is_globally_paused,
+    is_emergency_stopped,
+    register_active_manual_task,
+    unregister_active_manual_task,
     set_global_pause,
     trigger_emergency_stop,
 )
@@ -37,7 +49,10 @@ from agent.scheduler import (
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     initialize_database()
+    initialize_calendar_messaging()
     initialize_product_features()
+    initialize_sports_intelligence()
+    initialize_model_lab()
     initialize_scheduler()
     start_scheduler()
     try:
@@ -51,8 +66,15 @@ app = FastAPI(
     description="Local-first control API for Agent-0001.",
     version="0.2.0",
     lifespan=lifespan,
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
 )
 app.include_router(product_features_router)
+app.include_router(calendar_messaging_router)
+app.include_router(market_data_router)
+app.include_router(sports_intelligence_router)
+app.include_router(model_development_router)
 
 # Development origins only. Add trusted production origins only after authentication is implemented.
 app.add_middleware(
@@ -95,6 +117,8 @@ class ConversationCreate(BaseModel):
 class ChatRequest(BaseModel):
     conversation_id: int | None = None
     message: str = Field(min_length=1, max_length=12000)
+class StockRecommendationRequest(BaseModel):
+    symbols: list[str] = Field(min_length=1, max_length=30)
 
 
 class MemoryCreate(BaseModel):
@@ -165,6 +189,7 @@ class ActivityHub:
 
 
 hub = ActivityHub()
+login_rate_limiter = LoginRateLimiter()
 
 
 
@@ -175,6 +200,24 @@ TRUSTED_BROWSER_ORIGINS = {
     "http://127.0.0.1:3000",
     "http://127.0.0.1:3001",
 }
+
+def local_passwordless_access(client_host: str | None) -> bool:
+    """Allow password-free access only from loopback in local development."""
+    if settings.agent_env.lower() != "development":
+        return False
+
+    configured_host = settings.agent_bind_host.strip().lower()
+    if configured_host not in {"127.0.0.1", "localhost", "::1"}:
+        return False
+
+    if not client_host:
+        return False
+
+    try:
+        return ipaddress.ip_address(client_host).is_loopback
+    except ValueError:
+        return client_host.lower() == "localhost"
+
 
 PUBLIC_HTTP_PATHS = {
     "/health",
@@ -193,7 +236,10 @@ async def founder_session_guard(request: Request, call_next):
 
     if path.startswith("/api/"):
         cookie = request.cookies.get(COOKIE_NAME)
-        authenticated = valid_session(
+        local_access = local_passwordless_access(
+            request.client.host if request.client else None
+        )
+        authenticated = local_access or valid_session(
             cookie,
             settings.founder_session_secret,
             settings.founder_session_ttl_seconds,
@@ -222,7 +268,7 @@ class FounderLoginRequest(BaseModel):
 
 
 @app.post("/api/auth/login")
-async def founder_login(payload: FounderLoginRequest, response: Response):
+async def founder_login(payload: FounderLoginRequest, response: Response, request: Request):
     if not (
         settings.founder_password_salt
         and settings.founder_password_hash
@@ -233,12 +279,25 @@ async def founder_login(payload: FounderLoginRequest, response: Response):
             detail="Founder authentication has not been configured",
         )
 
+    client_key = request.client.host if request.client else "unknown"
+    retry_after = login_rate_limiter.retry_after(client_key)
+
+    if retry_after:
+        raise HTTPException(
+            status_code=429,
+            detail="Too many failed login attempts. Try again after the cooldown.",
+            headers={"Retry-After": str(retry_after)},
+        )
+
     if not password_matches(
         payload.password,
         settings.founder_password_salt,
         settings.founder_password_hash,
     ):
+        login_rate_limiter.record_failure(client_key)
         raise HTTPException(status_code=401, detail="Invalid founder password")
+
+    login_rate_limiter.record_success(client_key)
 
     session_value = make_session(settings.founder_session_secret)
     response.set_cookie(
@@ -246,19 +305,18 @@ async def founder_login(payload: FounderLoginRequest, response: Response):
         value=session_value,
         max_age=settings.founder_session_ttl_seconds,
         httponly=True,
-        secure=False,
+        secure=settings.secure_founder_cookie,
         samesite="strict",
         path="/",
     )
     return {"authenticated": True}
-
 
 @app.post("/api/auth/logout")
 async def founder_logout(response: Response):
     response.delete_cookie(
         key=COOKIE_NAME,
         httponly=True,
-        secure=False,
+        secure=settings.secure_founder_cookie,
         samesite="strict",
         path="/",
     )
@@ -267,12 +325,18 @@ async def founder_logout(response: Response):
 
 @app.get("/api/auth/session")
 async def founder_session(request: Request):
-    authenticated = valid_session(
+    local_access = local_passwordless_access(
+        request.client.host if request.client else None
+    )
+    authenticated = local_access or valid_session(
         request.cookies.get(COOKIE_NAME),
         settings.founder_session_secret,
         settings.founder_session_ttl_seconds,
     )
-    return {"authenticated": authenticated}
+    return {
+        "authenticated": authenticated,
+        "passwordless_local": local_access,
+    }
 
 
 @app.get("/health")
@@ -310,19 +374,47 @@ async def run_task(task_id: int) -> dict[str, Any]:
     task = get_task(task_id)
     if task is None:
         raise HTTPException(status_code=404, detail="Task not found")
+
+    # Fail closed: manual execution obeys the same safeguards as missions.
+    if is_globally_paused() or is_emergency_stopped():
+        raise HTTPException(
+            status_code=409,
+            detail="Task execution is blocked while global pause or emergency stop is active.",
+        )
+
     if not model_is_configured():
         raise HTTPException(status_code=503, detail="AI model is not configured. Set LLM_API_KEY and LLM_MODEL locally.")
-    task = update_task_status(task_id, "in_progress")
-    await hub.publish({"type": "task_updated", "task": task})
+
+    # Register before the first await so emergency stop cannot miss this run.
+    current = asyncio.current_task()
+    register_active_manual_task(current)
+
     try:
+        task = update_task_status(task_id, "in_progress")
+        await hub.publish({"type": "task_updated", "task": task})
+
         result = await execute_task_prompt(task["title"], task["description"])
         task = update_task_status(task_id, "completed", result)
         await hub.publish({"type": "task_updated", "task": task})
         return task
+
+    except asyncio.CancelledError:
+        # A stop request interrupts execution; do not report false success/failure.
+        task = update_task_status(
+            task_id,
+            "paused",
+            "Interrupted by emergency stop. Task requires review before it is run again.",
+        )
+        await hub.publish({"type": "task_updated", "task": task})
+        raise
+
     except ModelProviderError as exc:
         task = update_task_status(task_id, "failed", str(exc))
         await hub.publish({"type": "task_updated", "task": task})
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+    finally:
+        unregister_active_manual_task(current)
 
 
 @app.get("/api/scheduler/status")
@@ -424,6 +516,196 @@ def get_conversation_messages(conversation_id: int, limit: int = 100) -> list[di
     return get_messages(conversation_id, limit)
 
 
+
+@app.post("/api/stocks/recommendation")
+async def post_stock_recommendation(
+    payload: StockRecommendationRequest,
+) -> dict[str, Any]:
+    """Analyze the founder's watchlist using fresh Finnhub quotes and local Ollama."""
+
+    if not model_is_configured():
+        raise HTTPException(
+            status_code=503,
+            detail="Buddy's local Ollama model is not configured.",
+        )
+
+    if not settings.finnhub_api_key.strip():
+        raise HTTPException(
+            status_code=503,
+            detail="Finnhub is not configured.",
+        )
+
+    symbols: list[str] = []
+
+    for raw_symbol in payload.symbols:
+        symbol = raw_symbol.strip().upper()
+
+        if not re.fullmatch(r"[A-Z][A-Z0-9.-]{0,9}", symbol):
+            raise HTTPException(
+                status_code=422,
+                detail=f"Invalid watchlist symbol: {raw_symbol}",
+            )
+
+        if symbol not in symbols:
+            symbols.append(symbol)
+
+    if not symbols:
+        raise HTTPException(status_code=422, detail="The watchlist is empty.")
+
+    quotes: list[dict[str, Any]] = []
+    quote_failures: list[dict[str, str]] = []
+    now_timestamp = datetime.now(timezone.utc).timestamp()
+
+    for symbol in symbols:
+        try:
+            quote = await get_market_quote(symbol)
+            timestamp = quote.get("quote_timestamp")
+
+            age_seconds = (
+                max(0, int(now_timestamp - timestamp))
+                if isinstance(timestamp, (int, float))
+                else None
+            )
+
+            quote_record = dict(quote)
+            quote_record["quote_age_seconds"] = age_seconds
+            quote_record["fresh_within_15_minutes"] = (
+                age_seconds is not None and age_seconds <= 900
+            )
+
+            quotes.append(quote_record)
+
+        except HTTPException as exc:
+            quote_failures.append({
+                "symbol": symbol,
+                "reason": str(exc.detail),
+            })
+
+    if not quotes:
+        raise HTTPException(
+            status_code=502,
+            detail="Buddy could not retrieve a usable quote for any watchlist symbol.",
+        )
+
+    user_prompt = (
+        "The founder requested a stock recommendation from the current watchlist. "
+        "Analyze the supplied Finnhub quote snapshots and explain what, if anything, "
+        "deserves further consideration."
+    )
+
+    market_data = {
+        "requested_symbols": symbols,
+        "retrieved_at_utc": datetime.now(timezone.utc).isoformat(),
+        "provider": "Finnhub",
+        "data_type": "REST quote snapshots",
+        "quotes": quotes,
+        "symbols_with_quote_errors": quote_failures,
+    }
+
+    stock_rules = """
+You are Buddy, Agent-0001's conservative Stock Intelligence analyst.
+
+Protect capital first. Analyze only the supplied market data.
+
+STRICT RULES:
+1. Never invent prices, news, fundamentals, volume, historical performance,
+   technical indicators, analyst ratings, earnings, or catalysts.
+2. These are Finnhub quote snapshots only. They do not establish a trend,
+   valuation, business quality, or reliable buy signal.
+3. A quote older than 15 minutes is stale for an actionable current decision.
+   Never use stale quotes to justify a BUY.
+4. Do not force three picks. Recommend fewer or none when evidence is insufficient.
+5. Distinguish research candidates from actual buy recommendations.
+6. Never invent entry prices, stops, profit targets, exits, position sizes, or returns.
+7. Identify the provider, quote timestamps, and unavailable symbols.
+8. A positive daily price change alone is not a buy signal.
+9. Never claim to have placed an order. Trading is disabled.
+10. Explain what additional evidence is needed before a responsible purchase.
+
+REPORT:
+- Overall decision: BUY supported by evidence, or WAIT / NO SUPPORTED BUY.
+- Up to three candidates worth investigating, if justified.
+- Actual supplied price, daily change, timestamp, and freshness.
+- What the data establishes and what it does not establish.
+- Missing evidence needed before a responsible purchase.
+- Final conservative conclusion.
+
+It is acceptable and required to recommend no purchase when evidence is insufficient.
+"""
+
+    try:
+        answer = await generate_completion([
+            {
+                "role": "system",
+                "content": build_system_prompt() + "\n\n" + stock_rules,
+            },
+            {
+                "role": "user",
+                "content": (
+                    user_prompt
+                    + "\n\nSUPPLIED MARKET DATA:\n"
+                    + json.dumps(market_data, ensure_ascii=False)
+                ),
+            },
+        ])
+
+    except ModelProviderError as exc:
+        event = record_activity(
+            "stock_recommendation_failed",
+            f"{settings.agent_name} could not complete the stock analysis.",
+            {"symbols": symbols, "error": str(exc)},
+        )
+
+        await hub.publish({"type": "activity", "activity": event})
+
+        raise HTTPException(
+            status_code=502,
+            detail=f"Buddy's local model could not complete the analysis: {exc}",
+        ) from exc
+
+    conversation = create_conversation("Buddy Stock Recommendation")
+
+    saved_user_message = save_message(
+        conversation["id"],
+        "user",
+        user_prompt + "\nWatchlist: " + ", ".join(symbols),
+    )
+
+    assistant_message = save_message(
+        conversation["id"],
+        "assistant",
+        answer,
+    )
+
+    event = record_activity(
+        "stock_recommendation_completed",
+        f"{settings.agent_name} completed a watchlist stock analysis.",
+        {
+            "conversation_id": conversation["id"],
+            "message_id": assistant_message["id"],
+            "symbols_requested": symbols,
+            "quotes_received": len(quotes),
+            "quote_failures": quote_failures,
+            "provider": "Finnhub",
+            "model_provider": "local Ollama",
+        },
+    )
+
+    await hub.publish({
+        "type": "assistant_response",
+        "conversation_id": conversation["id"],
+        "message": assistant_message,
+    })
+
+    return {
+        "conversation": get_conversation(conversation["id"]),
+        "user_message": saved_user_message,
+        "assistant_message": assistant_message,
+        "activity": event,
+        "quotes_used": quotes,
+        "quote_failures": quote_failures,
+    }
+
 @app.post("/api/chat")
 async def post_chat(payload: ChatRequest) -> dict[str, Any]:
     if not model_is_configured():
@@ -482,7 +764,10 @@ def get_activity(limit: int = 50) -> list[dict[str, Any]]:
 async def activity_socket(websocket: WebSocket) -> None:
     origin = websocket.headers.get("origin")
     cookie = websocket.cookies.get(COOKIE_NAME)
-    authenticated = valid_session(
+    local_access = local_passwordless_access(
+        websocket.client.host if websocket.client else None
+    )
+    authenticated = local_access or valid_session(
         cookie,
         settings.founder_session_secret,
         settings.founder_session_ttl_seconds,

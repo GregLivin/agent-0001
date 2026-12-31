@@ -7,6 +7,7 @@ import {
   Physics,
   RigidBody,
 } from "@react-three/rapier";
+import type { RapierRigidBody } from "@react-three/rapier";
 import * as THREE from "three";
 
 type V3 = [number, number, number];
@@ -190,7 +191,7 @@ function ResidenceBuilding() {
 }
 
 function Character() {
-  const body = useRef<any>(null);
+  const body = useRef<RapierRigidBody>(null);
   const keys = useRef<Record<string, boolean>>({});
   const yaw = useRef(0);
   const pitch = useRef(0.22);

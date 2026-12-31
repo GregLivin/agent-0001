@@ -3,7 +3,7 @@ from fastapi import HTTPException
 from agent.database import get_connection
 from agent.activity import record_activity
 
-VALID_STATUSES = {"pending", "in_progress", "completed", "failed"}
+VALID_STATUSES = {"pending", "in_progress", "paused", "completed", "failed"}
 VALID_PRIORITIES = {"low", "normal", "high", "urgent"}
 
 

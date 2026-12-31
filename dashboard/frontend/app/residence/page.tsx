@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Link from "next/link";
 
 const ResidenceScene = dynamic(
   () => import("../components/residence/ResidenceScene"),
@@ -31,13 +32,13 @@ export default function ResidencePage() {
             Two floors · Ocean terrace · Private luxury garage
           </p>
         </div>
-        <a href="/" style={{
+        <Link href="/" style={{
           color: "#e6d1b2", border: "1px solid #657789",
           borderRadius: 9, padding: "10px 14px", textDecoration: "none",
           fontSize: 13
         }}>
           Return to Dashboard
-        </a>
+        </Link>
       </header>
 
       <section style={{

@@ -7,6 +7,7 @@ const API = process.env.NEXT_PUBLIC_AGENT_API_URL ?? "http://localhost:8000";
 export default function FounderAuthGate({ children }: { children: ReactNode }) {
   const [checking, setChecking] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
+  const [passwordlessLocal, setPasswordlessLocal] = useState(false);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -21,9 +22,11 @@ export default function FounderAuthGate({ children }: { children: ReactNode }) {
       if (!response.ok) throw new Error("Session check failed.");
       const result = await response.json();
       setAuthenticated(result.authenticated === true);
+      setPasswordlessLocal(result.passwordless_local === true);
       setError("");
     } catch {
       setAuthenticated(false);
+      setPasswordlessLocal(false);
       setError("Cannot reach Buddy's local API. Start the backend when authorized.");
     } finally {
       setChecking(false);
@@ -154,7 +157,7 @@ export default function FounderAuthGate({ children }: { children: ReactNode }) {
   return (
     <>
       {children}
-      <button
+      {!passwordlessLocal && <button
         type="button"
         onClick={handleLogout}
         disabled={busy}
@@ -171,7 +174,7 @@ export default function FounderAuthGate({ children }: { children: ReactNode }) {
         }}
       >
         {busy ? "Signing out..." : "Founder logout"}
-      </button>
+      </button>}
     </>
   );
 }

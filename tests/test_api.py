@@ -115,6 +115,9 @@ def test_chat_saves_exchange_and_uses_persistent_memory(client, monkeypatch):
 
 
 def test_task_run_executes_and_persists_result(client, monkeypatch):
+    # This fixture starts paused; explicitly resume its isolated test scheduler.
+    resumed = client.post("/api/scheduler/resume-all")
+    assert resumed.status_code == 200
     monkeypatch.setattr(settings, "llm_api_key", "test-key")
     monkeypatch.setattr(settings, "llm_model", "test-model")
 
@@ -128,6 +131,24 @@ def test_task_run_executes_and_persists_result(client, monkeypatch):
     assert response.status_code == 200
     assert response.json()["status"] == "completed"
     assert "No external actions" in response.json()["result"]
+
+def test_manual_task_run_is_blocked_by_global_pause_and_emergency_stop(client):
+    created = client.post("/api/tasks", json={"title": "Must remain paused"})
+    assert created.status_code == 201
+    task_id = created.json()["id"]
+
+    # The fixture starts globally paused.
+    blocked_by_pause = client.post(f"/api/tasks/{task_id}/run")
+    assert blocked_by_pause.status_code == 409
+    assert client.get("/api/tasks").json()[0]["status"] == "pending"
+
+    stopped = client.post("/api/scheduler/emergency-stop")
+    assert stopped.status_code == 200
+
+    blocked_by_stop = client.post(f"/api/tasks/{task_id}/run")
+    assert blocked_by_stop.status_code == 409
+    assert client.get("/api/tasks").json()[0]["status"] == "pending"
+
 
 def test_scheduler_status_reports_continuous_operation(client):
     response = client.get("/api/scheduler/status")
@@ -269,6 +290,65 @@ def test_emergency_stop_latches_and_requires_explicit_clear(client):
     assert resumed.status_code == 200
     assert resumed.json()["globally_paused"] is False
 
+
+
+def test_emergency_stop_cancels_active_manual_task(client, monkeypatch):
+    import asyncio
+    import threading
+
+    started = threading.Event()
+    request_outcome = {}
+
+    async def blocked_prompt(title, description):
+        started.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr("agent.api.main.execute_task_prompt", blocked_prompt)
+    monkeypatch.setattr("agent.api.main.model_is_configured", lambda: True)
+
+    created = client.post(
+        "/api/tasks",
+        json={"title": "Manual emergency cancellation test"},
+    )
+    assert created.status_code == 201
+    task_id = created.json()["id"]
+
+    # The test fixture starts paused; resume only its isolated scheduler.
+    resumed = client.post("/api/scheduler/resume-all")
+    assert resumed.status_code == 200
+
+    def run_manual_task():
+        try:
+            request_outcome["response"] = client.post(
+                f"/api/tasks/{task_id}/run"
+            )
+        except BaseException as exc:
+            request_outcome["exception"] = exc
+
+    worker = threading.Thread(target=run_manual_task, daemon=True)
+    worker.start()
+
+    assert started.wait(10), "Manual task did not reach its AI prompt."
+
+    stopped = client.post("/api/scheduler/emergency-stop")
+    assert stopped.status_code == 200
+    assert stopped.json()["emergency_stopped"] is True
+
+    worker.join(timeout=10)
+    assert not worker.is_alive(), "Manual task request did not stop."
+
+    tasks = client.get("/api/tasks").json()
+    task = next(item for item in tasks if item["id"] == task_id)
+
+    print("\\n--- MANUAL CANCELLATION DIAGNOSTICS ---")
+    print("Task after emergency stop:", task)
+    print("Request outcome:", request_outcome)
+    from agent import scheduler
+    print("Tracked manual task count:", len(scheduler._active_manual_tasks))
+    print("Emergency stop status:", scheduler.scheduler_status())
+
+    assert task["status"] == "paused"
+    assert "interrupted" in task["result"].lower()
 
 def test_emergency_stop_cancels_active_mission_and_keeps_runner_alive(
     client, monkeypatch
@@ -465,3 +545,87 @@ def test_approval_decision_rejects_untrusted_origin(client):
     unchanged = get_approval_request(approval_id)
     assert unchanged["status"] == "pending"
     assert unchanged["decided_at"] is None
+
+
+def _create_test_sms_contact(client, name):
+    response = client.post(
+        "/api/contacts",
+        json={
+            "name": name,
+            "methods": [
+                {
+                    "method_type": "phone",
+                    "value": "+15555550123",
+                    "is_primary": True,
+                }
+            ],
+        },
+    )
+    assert response.status_code == 201
+    return response.json()["id"]
+
+
+def _create_consented_sms_draft(client, name):
+    contact_id = _create_test_sms_contact(client, name)
+    consent = client.put(
+        f"/api/communications/consent/{contact_id}",
+        json={"consent_status": "opted_in"},
+    )
+    assert consent.status_code == 200
+
+    draft = client.post(
+        "/api/communications/drafts",
+        json={"contact_id": contact_id, "body": "Test-only message."},
+    )
+    assert draft.status_code == 201
+    assert draft.json()["status"] == "pending_founder_approval"
+    return contact_id, draft.json()["id"]
+
+
+def test_sms_approval_blocked_after_consent_changes_to_unknown(client):
+    contact_id, draft_id = _create_consented_sms_draft(client, "Consent Unknown Test")
+
+    changed = client.put(
+        f"/api/communications/consent/{contact_id}",
+        json={"consent_status": "unknown"},
+    )
+    assert changed.status_code == 200
+
+    decision = client.post(
+        f"/api/communications/drafts/{draft_id}/decision",
+        json={"decision": "approve"},
+    )
+    assert decision.status_code == 409
+    assert "consent" in decision.json()["detail"].lower()
+
+
+def test_sms_opt_out_cancels_pending_draft(client):
+    contact_id, draft_id = _create_consented_sms_draft(client, "Consent Opt Out Test")
+
+    changed = client.put(
+        f"/api/communications/consent/{contact_id}",
+        json={"consent_status": "opted_out"},
+    )
+    assert changed.status_code == 200
+
+    drafts = client.get("/api/communications/drafts?status=cancelled")
+    assert drafts.status_code == 200
+    assert any(item["id"] == draft_id for item in drafts.json())
+
+    decision = client.post(
+        f"/api/communications/drafts/{draft_id}/decision",
+        json={"decision": "approve"},
+    )
+    assert decision.status_code == 409
+
+
+def test_opted_in_sms_approval_is_recorded_but_not_sent(client):
+    _, draft_id = _create_consented_sms_draft(client, "Consent Approved Test")
+
+    decision = client.post(
+        f"/api/communications/drafts/{draft_id}/decision",
+        json={"decision": "approve", "note": "Founder test approval"},
+    )
+    assert decision.status_code == 200
+    assert decision.json()["status"] == "approved_awaiting_provider"
+    assert decision.json()["delivery"] == "NOT_SENT"
