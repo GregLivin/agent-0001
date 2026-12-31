@@ -331,6 +331,8 @@ def test_api_requires_founder_session(client):
     client.cookies.delete("agent_founder_session")
     response = client.get("/api/tasks")
     assert response.status_code == 401
+    clear_stop = client.post("/api/scheduler/clear-emergency-stop")
+    assert clear_stop.status_code == 401
 
 
 def test_founder_login_rejects_wrong_password(client):
